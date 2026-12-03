@@ -73,7 +73,8 @@ From the repository root:
   citation.
 - **Cross-reference with `[@sec:...]` and figures with `[@fig:...]`**, never
   hard-coded numbers. Insert figures as
-  `![Caption.](figures/x.png){#fig:x}` and reference them as `[@fig:x]`.
+  `![Caption.](figures/architecture.png){#fig:architecture}` and reference
+  that figure as `[@fig:architecture]`.
 - **Ground claims in source and dated receipts.** Candidate 0.8.0 requires
   Python ≥3.11.5, Pillow ≥13 and schema 1.1. Keep suite counts out of prose/pixels;
   the ≥90% core coverage threshold is a gate, not a current result. Distinguish
