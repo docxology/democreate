@@ -19,9 +19,6 @@
   showstringspaces=false
 }
 
-% Units and quantities (frame geometry, sample rates, durations)
-\usepackage{siunitx}
-
 % Map the Unicode glyphs the prose uses to LaTeX equivalents so the default
 % Latin-Modern font never silently drops them (xelatex/tectonic build).
 \usepackage{amssymb}

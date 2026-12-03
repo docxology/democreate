@@ -29,13 +29,12 @@ receipt requirements. The independent voiced synchronization study remains open.
 The authored paper and figures live under [`docs/manuscript/`](manuscript/README.md).
 Set up a separate Template checkout using the
 [pinned runtime guide](https://github.com/docxology/template/blob/87704feae0a4490ef7dad9c931d268e8c30273c2/docs/RUN_GUIDE.md).
-Use matching Pandoc and pandoc-crossref versions. A XeLaTeX-class installation
-needs the packages declared in [the preamble](manuscript/preamble.md),
-including `siunitx`.
+Use matching Pandoc and pandoc-crossref versions and a XeLaTeX installation
+with the packages declared in [the preamble](manuscript/preamble.md).
 
-From the DemoCreate root, check citation keys and figure insertion with the
-native builder, then stage byte-identical copies of its retained figures and
-rebase the render copies under `output/`.
+From the DemoCreate root, run the citation and figure checks and stage the
+render inputs. This copies the retained PNGs byte for byte into
+`output/figures/` and rewrites their paths in `output/manuscript/`.
 
 ```bash
 uv run --locked python scripts/build_manuscript.py --stage-template
@@ -45,14 +44,19 @@ From the separate Template root:
 
 ```bash
 git switch --detach 87704feae0a4490ef7dad9c931d268e8c30273c2
+uv sync --locked
 mkdir -p projects/working
 ln -s /absolute/path/to/democreate projects/working/democreate
 uv run --locked python scripts/pipeline/stage_03_render.py --project working/democreate --skip-manuscript-hydration
 uv run --locked python scripts/pipeline/stage_04_validate.py --project working/democreate
 ```
 
-A detached worktree at that slot also works. Inspect
-`output/pdf/democreate_combined.pdf`, `output/web/index.html`, the figure
-registry and the reports inside the DemoCreate worktree. The native
-`scripts/build_manuscript.py` command separately builds
-`output/pdf/democreate_manuscript.pdf` from the authored tree.
+A detached worktree at that slot also works. In DemoCreate, open
+`output/pdf/democreate_combined.pdf` or `output/web/index.html`. When moving
+the HTML reader, keep `output/web/` and `output/figures/` together as sibling
+directories. Check `output/figures/figure_registry.json` and
+`output/reports/validation_report.json` for the figure and validation records.
+
+For a standalone PDF built directly from the authored tree, run
+`uv run --locked python scripts/build_manuscript.py` from the DemoCreate root.
+It writes `output/pdf/democreate_manuscript.pdf`.

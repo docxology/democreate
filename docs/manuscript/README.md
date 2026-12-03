@@ -67,16 +67,35 @@ observations.
 | Prospective acoustic study | [Experiment plan](../experiment-plan.yaml) | A supplied corpus or measured result |
 | Engineering/release requirements | [Engineering gates](../engineering-gates.yaml) | Passing receipts or permission to waive the blocking study |
 
-## Regeneration from the repository root
+## Build from the retained figures
 
-Use the [pinned reproduction guide](../reproduction.md) to render the paper
-as PDF and HTML without regenerating the retained evidence figures.
+Follow the [pinned reproduction guide](../reproduction.md#render-the-canonical-manuscript)
+to check and stage the authored inputs, then render the PDF and HTML. That
+workflow uses the committed figures. In the DemoCreate worktree, the combined
+readers are `output/pdf/democreate_combined.pdf` and `output/web/index.html`.
+
+For the native checks and the standalone PDF at
+`output/pdf/democreate_manuscript.pdf`, run these commands from the DemoCreate
+root.
+
+```bash
+.venv/bin/python scripts/build_manuscript.py --check
+.venv/bin/python scripts/build_manuscript.py
+```
+
+Pandoc, pandoc-crossref and a compatible LaTeX engine are prerequisites for the
+manuscript gates and PDF build. Engineering gate declarations in
+[`docs/engineering-gates.yaml`](../engineering-gates.yaml) define the checks.
+Source-identified run receipts hold exercised results.
+
+## Regenerate the manuscript illustrations
+
+From the DemoCreate root, run these commands when updating the source-owned
+illustrations.
 
 ```bash
 .venv/bin/python docs/manuscript/figures/make_figures.py
 .venv/bin/python docs/manuscript/figures/graphical_abstract.py
-.venv/bin/python scripts/build_manuscript.py --check
-.venv/bin/python scripts/build_manuscript.py
 ```
 
 The figure generator uses committed repository inputs, including local
@@ -87,10 +106,6 @@ committed decoded-frame hashes against `data/showcase-2026-11-09.json`. These re
 are not measurements of subsequent edits. Old unbound inputs remain historical,
 not fallbacks. A paper-figure refresh is an explicit input replacement, not automatic
 acquisition of an external paper.
-
-Pandoc, pandoc-crossref and a compatible LaTeX engine are prerequisites for the
-manuscript gates/full PDF. Engineering gate declarations in `docs/engineering-gates.yaml`
-are not evidence of passing runs. Source-identified run receipts hold exercised results.
 
 The canonical package-video recipe remains Kokoro `af_heart` at 2160p; see
 [../videos.md](../videos.md). The curated paper demo requires explicitly supplied,

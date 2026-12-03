@@ -63,9 +63,8 @@ template checkout is required.
 
 ## Preamble-Owned LaTeX Packages
 
-- `preamble.md` declares the LaTeX packages available to the rendered PDF:
-  `listings` (code blocks) and `siunitx` (units). Use `\SI{}{}` / `\si{}` for
-  physical quantities where a chapter needs them.
+- `preamble.md` declares the PDF's LaTeX packages, including `listings` for
+  code blocks. Write quantities in Markdown so the units appear in PDF and HTML.
 - Keep raw LaTeX out of chapter bodies; confine it to `preamble.md`.
 
 ## Authoritative Topic Homes and Bounded Claims
