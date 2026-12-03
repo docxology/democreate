@@ -24,6 +24,14 @@ automatically update these files.
 
 ## Medium
 
+- [x] Remove the unused `siunitx` requirement from manuscript builds and separate
+      the retained-figure build from figure regeneration in the reader guide.
+      Closed 2026-12-03. Paths: `docs/manuscript/preamble.md`,
+      `docs/manuscript/README.md`, `docs/reproduction.md`.
+- [x] Correct the manuscript description of the animated click overlay to
+      match the contracting, fixed-color ring. Closed 2026-12-03.
+      Paths: `docs/manuscript/05_composition_and_configurability.md`,
+      `data/claim_ledger.yaml`.
 - [x] `scripts/build_manuscript.py` pointed its default `--config`/`--output`
       paths at the deleted top-level `manuscript/` tree while its docstring and
       `scripts/README.md` said `docs/manuscript/` — the documented command

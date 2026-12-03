@@ -34,7 +34,7 @@ In the pipeline's scheduled playback, code appears only after its action trigger
 
 ![Current `democreate.assembly.compositor.Timeline.entry_at_ms` source, retrieved by `inspect.getsource`, alongside three synthetic `cursor_typed` previews at 25%, 55%, and 100% and their character-count indicators. These are independently rendered partial-text states, not captured animation frames or measurements of action/speech alignment.](figures/typing_filmstrip.png){#fig:typing_filmstrip}
 
-The **animated cursor** draws a pointer from the scheduled state. Pointer actions can interpolate over their durations; a triggered `click` can produce an expanding, fading ripple for 600 ms. In the lower-level frame-state fallback the ripple uses chunk start instead. These are synthetic indications of authored actions, not proof that a real GUI was clicked where the narration says it was. The `cursor` flag controls the overlay.
+The **animated cursor** draws a pointer from the scheduled state. Pointer actions can interpolate over their durations. With the `cursor` overlay enabled and a pointer position available, a scheduled `click` starts a fixed-color ring that contracts within a 600 ms window. The lower-level frame-state fallback starts this window at the beginning of the chunk. These synthetic cues represent authored pointer actions.
 
 ## Aspect-Ratio Presets and Resolution Tiers
 

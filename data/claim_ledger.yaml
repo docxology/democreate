@@ -444,3 +444,11 @@ claims:
     source: "2026-11-09 fresh offline wheel/sdist and isolated prefix; actual init/inspect/build and scoring exits 0/1/2 exercised. This is not neural or cross-host determinism."
     status: verified
     receipt: "data/final-validation-2026-11-09.json#distribution"
+  - id: C45
+    claim: "The animated cursor uses a fixed timing window for its contracting, fixed-color click ring."
+    value: 600
+    unit: milliseconds
+    direction: "=="
+    backed_by: "src/democreate/assembly/animator.py#render_animation_frames"
+    source: "The frame loop bounds elapsed time and reduces the ring parameter. The radius computed in _draw_cursor shrinks while its accent color stays fixed."
+    status: asserted
