@@ -32,6 +32,17 @@ def test_init_writes_json_then_inspect(tmp_path: Path) -> None:
     assert "scenes" in res2.stdout
 
 
+def test_init_preserves_edited_demo(tmp_path: Path) -> None:
+    path = tmp_path / "demo.json"
+    assert runner.invoke(app, ["init", str(path)]).exit_code == 0
+    edited = path.read_bytes().replace(b"Welcome", b"My introduction")
+    path.write_bytes(edited)
+    result = runner.invoke(app, ["init", str(path)])
+    assert result.exit_code != 0
+    assert str(path) in result.output
+    assert path.read_bytes() == edited
+
+
 def test_init_yaml(tmp_path: Path) -> None:
     demo_path = tmp_path / "demo.yaml"
     res = runner.invoke(app, ["init", str(demo_path), "--format", "yaml"])

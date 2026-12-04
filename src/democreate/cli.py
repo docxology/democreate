@@ -128,10 +128,13 @@ def init(
     """Write a starter demo artifact you can edit and then ``build``."""
     demo = _starter_demo()
     path.parent.mkdir(parents=True, exist_ok=True)
-    if fmt == "yaml":
-        path.write_text(demo.to_yaml(), encoding="utf-8")
-    else:
-        path.write_text(demo.to_json(), encoding="utf-8")
+    content = demo.to_yaml() if fmt == "yaml" else demo.to_json()
+    try:
+        with path.open("x", encoding="utf-8") as output:
+            output.write(content)
+    except FileExistsError:
+        typer.echo(f"Demo already exists: {path}", err=True)
+        raise typer.Exit(code=1) from None
     console.print(f"[green]✓[/] wrote starter demo to {path}")
 
 
