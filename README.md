@@ -1,5 +1,7 @@
 # DemoCreate
 
+**Publication:** DemoCreate — Daniel Ari Friedman. Archived on Zenodo: [10.5281/zenodo.20693216](https://doi.org/10.5281/zenodo.20693216) · [Cite this work](CITATION.cff)
+
 **Declarative audio-visual demos for software packages and research papers.**
 
 Author a `Demo` (scenes → narration chunks → virtual editor, terminal, browser or
