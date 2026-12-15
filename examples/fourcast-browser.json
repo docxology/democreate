@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "viewport": {"width": 1280, "height": 720},
+  "timeout_ms": 5000,
+  "tail_ms": 750,
+  "steps": [
+    {"action": "navigate", "url": "https://example.com/"},
+    {"action": "assert_visible", "selector": "h1"},
+    {"action": "assert_text", "selector": "h1", "text": "Example Domain"},
+    {"action": "wait", "ms": 1000},
+    {"action": "scroll", "dx": 0, "dy": 300}
+  ]
+}
