@@ -273,7 +273,7 @@ def _run_ffprobe(path: Path) -> dict[str, Any]:  # pragma: no cover - binary
         text=True,
     )
     if result.returncode != 0:
-        raise RenderError(f"ffprobe failed: {result.stderr.strip()}")
+        raise RenderError(f"ffprobe failed (exit {result.returncode})")
     return json.loads(result.stdout)
 
 

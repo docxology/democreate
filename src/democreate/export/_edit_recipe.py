@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import re
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ _LIMIT_MS = 21_600_000
 _CLOCK = r"(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9][.,][0-9]{3}"
 _TIMING = re.compile(rf"({_CLOCK})[ \t]+-->[ \t]+({_CLOCK})(?:[ \t]+.*)?")
 _SHA = re.compile(r"[0-9a-f]{64}")
+_ENTITY = re.compile(r"&(?:amp|lt|gt|quot|apos|nbsp|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});")
 _ASSETS = {"lesson.mp4", "poster.jpg", "captions.vtt", "captions.srt", "transcript.txt"}
 _PACK_FILES = _ASSETS | {"lesson.json"}
 
@@ -114,9 +116,10 @@ def _clock_ms(value: str) -> int:
     return total * 1000 + int(millis)
 
 
-def _read_captions(path: Path) -> list[_Caption]:
+def _read_captions(path: Path, *, literal_vtt: bool = False) -> list[_Caption]:
     blocks = re.split(r"\n[ \t]*\n", path.read_text(encoding="utf-8-sig").strip())
-    if path.suffix.lower() == ".vtt":
+    vtt = path.suffix.lower() == ".vtt"
+    if vtt:
         if not re.fullmatch(r"WEBVTT(?:[ \t].*)?", blocks[0].split("\n", 1)[0]):
             raise ValueError("WebVTT captions need a WEBVTT header")
         blocks = blocks[1:]
@@ -133,9 +136,14 @@ def _read_captions(path: Path) -> list[_Caption]:
         if timing is None:
             raise ValueError("caption block needs a valid cue interval")
         index, match = timing
+        payload = "\n".join(lines[index + 1:])
+        if vtt and not literal_vtt:
+            # Decode complete entities once. Leave literal ampersands in names
+            # and partial entity prefixes alone.
+            payload = _ENTITY.sub(lambda m: html.unescape(m[0]), payload)
         cues.append(_Caption(
             _clock_ms(match[1]), _clock_ms(match[2]),
-            _text("\n".join(lines[index + 1:]), "caption", 3000, multiline=True),
+            _text(payload, "caption", 3000, multiline=True),
         ))
     return cues
 
@@ -145,7 +153,8 @@ def _subtitles(cues: tuple[_Caption, ...], *, vtt: bool) -> str:
     blocks = ["WEBVTT"] if vtt else []
     for index, cue in enumerate(cues, start=1):
         timing = f"{_fmt_ts(cue.start, sep=sep)} --> {_fmt_ts(cue.end, sep=sep)}"
-        blocks.append(f"{timing}\n{cue.text}" if vtt else f"{index}\n{timing}\n{cue.text}")
+        payload = html.escape(cue.text, quote=False) if vtt else cue.text
+        blocks.append(f"{timing}\n{payload}" if vtt else f"{index}\n{timing}\n{payload}")
     return "\n\n".join(blocks) + ("\n" if blocks else "") + ("\n" if vtt else "")
 
 
