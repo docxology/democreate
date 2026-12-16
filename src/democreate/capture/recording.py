@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-from contextlib import closing
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,7 +16,7 @@ from ..errors import BackendUnavailableError, CaptureError
 from .browser import _have
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.async_api import Page
 
 __all__ = ["record_viewport"]
 
@@ -146,29 +147,29 @@ def _load_recipe(path: Path) -> _Recipe:
     return _Recipe(viewport, timeout_ms, tail_ms, steps)
 
 
-def _perform(page: Page, step: dict[str, Any], timeout: int) -> None:  # pragma: no cover - native adapter
-    from playwright.sync_api import expect
+async def _perform(page: Page, step: dict[str, Any], timeout: int) -> None:  # pragma: no cover - native adapter
+    from playwright.async_api import expect
 
     match step["action"]:
         case "navigate":
-            response = page.goto(step["url"], wait_until="domcontentloaded")
+            response = await page.goto(step["url"], wait_until="domcontentloaded")
             if response is not None and response.status >= 400:
                 raise AssertionError("navigation received an HTTP error")
         case "click":
-            page.locator(step["selector"]).click()
+            await page.locator(step["selector"]).click()
         case "click_xy":
-            page.mouse.click(step["x"], step["y"])
+            await page.mouse.click(step["x"], step["y"])
         case "fill":
-            page.locator(step["selector"]).fill(step["value"])
+            await page.locator(step["selector"]).fill(step["value"])
         case "scroll":
-            page.mouse.wheel(step["dx"], step["dy"])
+            await page.mouse.wheel(step["dx"], step["dy"])
         case "wait":
-            page.wait_for_timeout(step["ms"])
+            await page.wait_for_timeout(step["ms"])
         case "assert_visible":
-            expect(page.locator(step["selector"])).to_be_visible(timeout=timeout)
+            await expect(page.locator(step["selector"])).to_be_visible(timeout=timeout)
         case "assert_text":
             visible = page.locator(step["selector"]).and_(page.locator("css=:visible"))
-            expect(visible).to_have_text(step["text"], timeout=timeout)
+            await expect(visible).to_have_text(step["text"], timeout=timeout)
 
 
 def _redacted_event(
@@ -186,26 +187,25 @@ def _redacted_event(
     return event
 
 
-def _record(recipe: _Recipe, directory: Path) -> dict[str, Any]:  # pragma: no cover - native adapter
-    from playwright.sync_api import Error, ViewportSize, sync_playwright
+async def _record(recipe: _Recipe, directory: Path) -> dict[str, Any]:  # pragma: no cover - native adapter
+    from playwright.async_api import Error, ViewportSize, async_playwright
 
     viewport: ViewportSize = {"width": recipe.viewport["width"], "height": recipe.viewport["height"]}
     events = []
     try:
-        with sync_playwright() as playwright, closing(
-            playwright.chromium.launch(headless=True)
-        ) as browser:
-            with closing(
-                browser.new_context(
-                    viewport=viewport,
-                    device_scale_factor=1,
-                    record_video_dir=directory / "raw",
-                    record_video_size=viewport,
-                    accept_downloads=False,
-                )
-            ) as context:
+        async with async_playwright() as playwright, AsyncExitStack() as stack:
+            browser = await playwright.chromium.launch(headless=True)
+            stack.push_async_callback(browser.close)
+            context = await browser.new_context(
+                viewport=viewport,
+                device_scale_factor=1,
+                record_video_dir=directory / "raw",
+                record_video_size=viewport,
+                accept_downloads=False,
+            )
+            try:
                 context.set_default_timeout(recipe.timeout_ms)
-                page = context.new_page()
+                page = await context.new_page()
                 video = page.video
                 origin = monotonic_ns()
 
@@ -215,17 +215,19 @@ def _record(recipe: _Recipe, directory: Path) -> dict[str, Any]:  # pragma: no c
                 for index, step in enumerate(recipe.steps, 1):
                     start_ms = elapsed()
                     try:
-                        _perform(page, step, recipe.timeout_ms)
+                        await _perform(page, step, recipe.timeout_ms)
                     except (Error, AssertionError):
                         raise CaptureError(
                             f"browser step {index} ({step['action']}) failed"
                         ) from None
                     events.append(_redacted_event(step, index, start_ms, elapsed()))
-                page.wait_for_timeout(recipe.tail_ms)
+                await page.wait_for_timeout(recipe.tail_ms)
                 duration_ms = elapsed()
+            finally:
+                await context.close()
             if video is None:
                 raise CaptureError("browser did not produce a viewport recording")
-            raw_video = video.path()
+            raw_video = await video.path()
     except Error as exc:
         message = str(exc).lower()
         if "executable doesn't exist" in message or "playwright install" in message:
@@ -279,7 +281,7 @@ def record_viewport(recipe: Path, output: Path) -> dict[str, Any]:
             directory = Path(tmp)
             stage = directory / "out"
             stage.mkdir()
-            timeline = _record(instructions, directory)
+            timeline = asyncio.run(_record(instructions, directory))
             (stage / "events.json").write_text(
                 json.dumps(timeline, indent=2) + "\n", encoding="utf-8"
             )
