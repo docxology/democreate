@@ -261,6 +261,50 @@ def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:
 
 
 @pytest.mark.backend
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="native media tools absent",
+)
+def test_narration_keeps_the_last_partial_block_across_cuts(tmp_path: Path) -> None:
+    import struct
+
+    from democreate.export._edit_render import _probe
+    from democreate.export.edit import render_edit
+
+    desk, voice = tmp_path / "desk.mp4", tmp_path / "voice.wav"
+    _motion(desk, tone=340)
+    # The silent bed joins 17 and 13 frames. Neither cut aligns with a
+    # 1,024-sample block. Only the last 896 samples of narration are audible.
+    recipe = _recipe(
+        tmp_path / "cuts.json",
+        {"source": "desk", "start_ms": 0, "end_ms": 567},
+        {"source": "desk", "start_ms": 700, "end_ms": 1133},
+    )
+    samples = 48_000
+    tail = samples % 1024
+    with wave.open(str(voice), "wb") as wav:
+        wav.setparams((1, 2, samples, 0, "NONE", "NONE"))
+        wav.writeframes(bytes(2 * (samples - tail)))
+        cycle = struct.pack("<32h", *([8000] * 16 + [-8000] * 16))
+        wav.writeframes(cycle * (tail // 32))
+
+    output = tmp_path / "master"
+    result = render_edit(recipe, output, desk=desk, narration=voice, preset="ultrafast")
+    assert [cut["frames"] for cut in result["cuts"]] == [17, 13]
+    movie = output / "video.mp4"
+    audio = _probe(movie).audio
+    assert audio["time_base"] == "1/48000"
+    assert int(audio["duration_ts"]) == samples
+
+    decoded = tmp_path / "decoded.wav"
+    _ffmpeg("-i", str(movie), "-map", "0:a:0", "-ac", "1", str(decoded))
+    with wave.open(str(decoded), "rb") as wav:
+        wav.setpos(samples - 240)
+        last = struct.unpack("<240h", wav.readframes(240))
+    assert max(map(abs, last)) > 1000
+
+
+@pytest.mark.backend
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="native media tools absent")
 def test_preserve_delayed_audio_and_verify_single_frame(tmp_path: Path) -> None:
     from democreate.export._edit_recipe import _load_edit

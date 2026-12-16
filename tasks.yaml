@@ -195,3 +195,18 @@ tasks:
     local guide links and the 36-second and 18-minute example timelines.
     This check covers documentation only. Remote availability and the
     independent acoustic-sync study remain separate checks.
+- id: dc-9
+  title: Preserve the final samples of narrated edits
+  status: done
+  start: '2026-12-15'
+  end: '2026-12-15'
+  progress: 100
+  milestone: false
+  deps: []
+  tags:
+  - export
+  notes: |-
+    On 2026-12-15 the two-cut native regression on FFmpeg 9.1 reproduced
+    a short stream before the fix. Matching blocks on both compressor
+    inputs preserved the 48,000-sample timeline and an audible tone in the
+    last 5 ms. The duration gate and acoustic study criteria are unchanged.
