@@ -265,6 +265,40 @@ def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:
     not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
     reason="native media tools absent",
 )
+def test_titled_quicktime_chapters_match_the_report(tmp_path: Path) -> None:
+    from democreate.errors import RenderError
+    from democreate.export.edit import render_edit, verify_edit
+
+    desk, output = tmp_path / "desk.mp4", tmp_path / "master"
+    _motion(desk, tone=340)
+    recipe = _recipe(
+        tmp_path / "edits.json",
+        {"source": "desk", "start_ms": 0, "end_ms": 267},
+        {"source": "desk", "start_ms": 355, "end_ms": 789,
+         "chapter": "Cut #2 · 3=3", "card_ms": 0},
+    )
+    result = render_edit(recipe, output, desk=desk, preset="ultrafast")
+    actual = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_chapters", "-show_streams",
+        "-of", "json", str(output / "video.mp4"),
+    ], timeout=30))
+    assert any(s["codec_tag_string"] == "text" for s in actual["streams"])
+    assert [
+        (c["start_time"], c["tags"]["title"]) for c in actual["chapters"]
+    ] == [("0.000000", "Night studio"), ("0.267000", "Cut #2 · 3=3")]
+    verify_edit(output)
+    for change in ({"title": "Different"}, {"start_ms": 268}):
+        altered = [result["chapters"][0], {**result["chapters"][1], **change}]
+        _json(output / "report.json", {**result, "chapters": altered})
+        with pytest.raises(RenderError, match="chapter"):
+            verify_edit(output)
+
+
+@pytest.mark.backend
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="native media tools absent",
+)
 def test_narration_keeps_the_last_partial_block_across_cuts(tmp_path: Path) -> None:
     import struct
 

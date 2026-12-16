@@ -7,6 +7,8 @@ automatically update these files.
 
 ## Minor
 
+- [x] 2026-12-15 — Restored QuickTime chapter navigation in edited films
+      and checked the [chapter report](fourcast.md) against the encoded MP4.
 - [x] 2026-12-15 — Preserved the end of narrated edits on FFmpeg 9.1.
       [Native regression](../tests/export/test_edit.py) checks the encoded
       duration and decodes a tone confined to the last partial block.

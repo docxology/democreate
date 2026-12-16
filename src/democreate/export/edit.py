@@ -22,6 +22,7 @@ from ._edit_recipe import (
     _read_captions,
     _read_json,
     _subtitles,
+    _text,
     _timeline,
 )
 from ._edit_render import _assemble, _encode_cut, _probe, _profile, _quality
@@ -173,7 +174,14 @@ def _verify_assets(output: Path, report: dict[str, Any]) -> dict[str, Any]:
         if poster.format != "JPEG" or poster.size != (1920, 1080):
             raise ValueError("delivery poster must be a 1920 × 1080 JPEG")
         poster.verify()
-    return _quality(output / "video.mp4", frames, expect_audio=audio)
+    chapters = report.get("chapters")
+    if not isinstance(chapters, list):
+        raise ValueError("report chapters must be a list")
+    for item in chapters:
+        chapter = _object(item, "start_ms title")
+        _integer(chapter["start_ms"], "chapter start_ms", 0, duration - 1)
+        _text(chapter["title"], "chapter title", 500)
+    return _quality(output / "video.mp4", frames, expect_audio=audio, chapters=chapters)
 
 
 def verify_edit(output: Path) -> dict[str, Any]:

@@ -210,3 +210,18 @@ tasks:
     a short stream before the fix. Matching blocks on both compressor
     inputs preserved the 48,000-sample timeline and an audible tone in the
     last 5 ms. The duration gate and acoustic study criteria are unchanged.
+- id: dc-10
+  title: Preserve and verify QuickTime chapter markers in edited films
+  status: done
+  start: '2026-12-15'
+  end: '2026-12-15'
+  progress: 100
+  milestone: false
+  deps: []
+  tags:
+  - export
+  notes: |-
+    On 2026-12-15 the native FFmpeg 9.1 regression reproduced a missing
+    QuickTime chapter track before the fix. With scoped metadata mapping
+    the encoded titles and marker times matched at 0 and 267 ms. Verification
+    rejected altered titles and times. All 19 edit tests passed.
