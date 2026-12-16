@@ -40,10 +40,16 @@ def _render(
 
 
 @edit_app.command("verify")
-def _verify(output: Path) -> None:
-    """Recheck a delivery's hashes, captions, media profile and full decode."""
+def _verify(
+    output: Path,
+    recipe: Path | None = typer.Option(None, help="Original edit JSON to compare with the report"),
+    lesson: Path | None = typer.Option(None, help="FourCast pack used by the edit"),
+    agenda: Path | None = typer.Option(None, help="Matching public agenda JSON for the pack"),
+    captions: Path | None = typer.Option(None, help="Original external VTT or SRT used with the recipe"),
+) -> None:
+    """Verify a delivery and optionally compare it with the original inputs."""
     try:
-        report = verify_edit(output)
+        report = verify_edit(output, recipe=recipe, lesson=lesson, agenda=agenda, captions=captions)
     except DemoCreateError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc

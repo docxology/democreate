@@ -19,6 +19,10 @@ resolves to archived 0.6.2, not this candidate.
 
 ### Added
 
+- Compare finished edits with the source recipe, lesson pack, agenda and
+  external captions through [`edit verify`](docs/fourcast.md#compare-a-delivery-with-its-original-inputs).
+  New reports record SHA-256 hashes for the source files. Older reports
+  retain explicit timeline and lesson identity checks.
 - Record continuous Playwright viewport video with timestamped interaction
   assertions and redacted event receipts. Compose synchronized Desk and
   Program captures and validated FourCast lesson packs via `democreate edit`.

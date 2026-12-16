@@ -1,6 +1,6 @@
 # API reference
 
-> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `0.0.0.dev0`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
+> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `0.8.0`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
 
 This reference lists the public classes and functions of each documented module with the one-line summary of their docstring. For prose and examples, see the topic docs linked from [README.md](README.md); for the full contracts, read the source and its tests.
 
@@ -833,7 +833,7 @@ Compose and verify synchronized public demo footage.
 ### Functions
 
 - **`render_edit(recipe: 'Path', output: 'Path', *, desk: 'Path | None' = None, program: 'Path | None' = None, lesson: 'Path | None' = None, agenda: 'Path | None' = None, narration: 'Path | None' = None, captions: 'Path | None' = None, preset: 'str' = 'veryfast') -> 'dict[str, Any]'`** — Render a v1 edit recipe into a new verified MP4 and sidecar directory.
-- **`verify_edit(output: 'Path') -> 'dict[str, Any]'`** — Recheck an edit delivery's SHA-256 hashes, sidecars and encoded media.
+- **`verify_edit(output: 'Path', *, recipe: 'Path | None' = None, lesson: 'Path | None' = None, agenda: 'Path | None' = None, captions: 'Path | None' = None) -> 'dict[str, Any]'`** — Recheck a delivery and optionally compare the original edit and lesson inputs.
 
 ## `democreate.export.verify`
 

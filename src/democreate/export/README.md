@@ -113,5 +113,7 @@ on real temp files, no mocks. Guarded backends are covered by asserting the
 
 `render_edit` assembles synchronized local captures and checked FourCast
 lesson media into a new verified delivery. `verify_edit` rechecks the encoded
-master and sidecars. See the [moving-picture workflow](../../../docs/fourcast.md)
+master and sidecars. Pass `recipe=`, `lesson=`, `agenda=` and optionally
+`captions=` to compare the timeline and any recorded input hashes.
+See the [moving-picture workflow](../../../docs/fourcast.md)
 for the edit-list and release-media contracts.

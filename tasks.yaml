@@ -229,3 +229,19 @@ tasks:
     captioned mux using an automatic 18 MHz movie clock. A 1,000 Hz clock
     preserved all four test markers. A separate 18-minute stream-copy check
     matched 23 marker titles and times in FFprobe and AVFoundation.
+- id: dc-11
+  title: Compare a finished edit with its source timeline and lesson pack
+  status: done
+  start: '2026-12-15'
+  end: '2026-12-15'
+  progress: 100
+  milestone: false
+  deps: []
+  tags:
+  - export
+  notes: |-
+    On 2026-12-15 the 75-second product demo passed full decode with
+    2,250 frames. Its historical report matched the supplied recipe,
+    lesson identity and caption timeline. A fresh synthetic render checked
+    input hashes and rejected a byte change to an otherwise identical recipe.
+    No source-byte claim was made for the historical delivery.

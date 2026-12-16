@@ -230,6 +230,44 @@ def test_cli_moving_edit_roundtrip(tmp_path: Path) -> None:
     assert [row["first_frame"] for row in result["cuts"]] == [0, 18, 29]
     checked = runner.invoke(app, ["edit", "verify", str(output)])
     assert checked.exit_code == 0, checked.output
+    assert "provenance" not in json.loads(checked.stdout)
+    audit = ["edit", "verify", str(output), "--recipe", str(recipe),
+             "--lesson", str(pack), "--agenda", str(agenda)]
+    assert result["input_sha256"] == {
+        key: hashlib.sha256(path.read_bytes()).hexdigest()
+        for key, path in (("recipe", recipe), ("lesson.mp4", pack / "lesson.mp4"),
+                          ("lesson.json", pack_file))
+    }
+    bound = runner.invoke(app, audit)
+    assert bound.exit_code == 0, bound.output
+    assert json.loads(bound.stdout)["provenance"] == {
+        "recipe": "timeline_and_sha256", "lesson": "identity_and_sha256", "captions": "timeline",
+    }
+    assert str(tmp_path) not in bound.stdout
+    assert runner.invoke(app, audit[:-2]).exit_code == 1
+    assert runner.invoke(app, audit[:-4]).exit_code == 1
+    original_report = output / "report.json"
+    for name in ("lesson.mp4", "lesson.json"):
+        hashes = {**result["input_sha256"], name: "0" * 64}
+        _json(original_report, {**result, "input_sha256": hashes})
+        assert f"input SHA-256 mismatch: {name}" in runner.invoke(app, audit).output
+    _json(original_report, result)
+    # Changing an input without changing its interpreted values must still
+    # invalidate the byte binding on a new render.
+    recipe.write_bytes(recipe.read_bytes() + b"\n")
+    assert "input SHA-256 mismatch: recipe" in runner.invoke(app, audit).output
+    legacy = {k: v for k, v in result.items() if k != "input_sha256"}
+    _json(original_report, legacy)
+    historical = runner.invoke(app, audit)
+    assert historical.exit_code == 0, historical.output
+    assert json.loads(historical.stdout)["provenance"] == {
+        "lesson": "identity", "recipe": "timeline", "captions": "timeline",
+    }
+    _json(original_report, {**legacy, "chapters": legacy["chapters"][:-1]})
+    assert "report chapters" in runner.invoke(app, audit).output
+    _json(original_report, {**legacy, "lesson": {**legacy["lesson"], "segment": 3.0}})
+    assert "report lesson" in runner.invoke(app, audit).output
+    _json(original_report, result)
     for time, name in (("0.2", "a.png"), ("0.4", "b.png")):
         _ffmpeg("-ss", time, "-i", str(output / "video.mp4"), "-frames:v", "1", str(tmp_path / name))
     with Image.open(tmp_path / "a.png") as first, Image.open(tmp_path / "b.png") as second:
@@ -240,6 +278,77 @@ def test_cli_moving_edit_roundtrip(tmp_path: Path) -> None:
     rejected = runner.invoke(app, ["edit", "verify", str(output)])
     assert rejected.exit_code == 1
     assert "SHA-256 mismatch" in rejected.output
+
+
+def test_verify_rejects_incomplete_inputs_before_media_work(tmp_path: Path) -> None:
+    from democreate.errors import RenderError
+    from democreate.export.edit import verify_edit
+
+    for name in ("lesson", "agenda", "captions", "recipe"):
+        with pytest.raises(RenderError):
+            verify_edit(tmp_path, **{name: tmp_path / "absent"})
+
+
+def test_semantic_comparison_reconstructs_cuts_and_rejects_stale_reports(tmp_path: Path) -> None:
+    from democreate.export.edit import _verify_inputs
+
+    recipe = _recipe(
+        tmp_path / "recipe.json",
+        {"source": "desk", "start_ms": 8, "end_ms": 59, "chapter": "Welcome"},
+        {"source": "program", "start_ms": 10, "end_ms": 61},
+        offsets_ms={"desk": -5, "program": 12},
+    )
+    report = dict(
+        title="Night studio", duration_ms=100, frames=3, expects_audio=True,
+        chapters=[{"start_ms": 0, "title": "Welcome"}],
+        cuts=[
+            dict(source="desk", source_start_ms=3, source_end_ms=54, first_frame=0, frames=2),
+            dict(source="program", source_start_ms=22, source_end_ms=73, first_frame=2, frames=1),
+        ],
+    )
+    checks, cues, partial = _verify_inputs(report, recipe, None, None, None)
+    assert checks == {"recipe": "timeline", "captions": "sidecars_only"}
+    assert partial and cues == ()
+    for change in (
+        dict(title="Stale"), dict(duration_ms=101), dict(frames=3.0), dict(expects_audio=False),
+        dict(chapters=[]), dict(input_sha256={}), dict(input_sha256={"recipe": "invalid"}),
+    ):
+        with pytest.raises(ValueError):
+            _verify_inputs({**report, **change}, recipe, None, None, None)
+    first, second = report["cuts"]
+    for change in (dict(source="desk"), dict(first_frame=1), dict(frames=True),
+                   dict(source_start_ms=23), dict(source_end_ms=74)):
+        changed = dict(report, cuts=[first, {**second, **change}])
+        with pytest.raises(ValueError, match="report cuts"):
+            _verify_inputs(changed, recipe, None, None, None)
+
+
+@pytest.mark.backend
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="native media tools absent",
+)
+def test_verify_external_captions_and_legacy_timeline(tmp_path: Path) -> None:
+    from democreate.errors import RenderError
+    from democreate.export.edit import render_edit, verify_edit
+
+    desk, output = tmp_path / "desk.mp4", tmp_path / "output"
+    _motion(desk, tone=300)
+    recipe = _recipe(
+        tmp_path / "input.json", {"source": "desk", "start_ms": 0, "end_ms": 300},
+    )
+    captions = _write(tmp_path / "host.vtt", "WEBVTT\n\n00:00:00.050 --> 00:00:00.200\nHello\n")
+    report = render_edit(recipe, output, desk=desk, captions=captions, preset="ultrafast")
+    checked = verify_edit(output, recipe=recipe, captions=captions)
+    assert checked["provenance"]["captions"] == "timeline_and_sha256"
+    assert verify_edit(output, recipe=recipe)["provenance"]["captions"] == "sidecars_only"
+    captions.write_text(captions.read_text().replace("Hello", "Changed"))
+    with pytest.raises(RenderError, match="SHA-256 mismatch: captions"):
+        verify_edit(output, recipe=recipe, captions=captions)
+    del report["input_sha256"]
+    _json(output / "report.json", report)
+    with pytest.raises(RenderError, match="captions differ"):
+        verify_edit(output, recipe=recipe, captions=captions)
 
 
 def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:
