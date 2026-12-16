@@ -53,6 +53,9 @@ from ._cli_common import (  # noqa: E402, F401 (re-exports)
     _validate_theme,
     console,
 )
+from ._cli_edit import edit_app  # noqa: E402
+
+app.add_typer(edit_app, name="edit")
 
 
 def _starter_demo() -> Demo:

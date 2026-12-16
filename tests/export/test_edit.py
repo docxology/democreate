@@ -1,0 +1,242 @@
+"""Real round trips through timeline parsing, clip composition and verification."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import subprocess
+import wave
+from pathlib import Path
+
+import pytest
+
+
+def _json(path: Path, value: object) -> Path:
+    path.write_text(json.dumps(value), encoding="utf-8")
+    return path
+
+
+def _recipe(path: Path, *clips: dict, **options: object) -> Path:
+    return _json(path, {"version": 1, "title": "Night studio", "clips": clips, **options})
+
+
+def test_edit_uses_cumulative_frame_rounding(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import _load_edit
+
+    source = {"source": "desk", "start_ms": 105, "end_ms": 156}
+    recipe = _recipe(
+        tmp_path / "cuts.json", source, {**source, "audio": "program", "inset": "program"},
+        source, offsets_ms={"desk": -10, "program": 20},
+    )
+    edit = _load_edit(recipe)
+    assert edit.frames == 5
+    assert [clip.first_frame for clip in edit.clips] == [0, 2, 3]
+    assert [clip.frames for clip in edit.clips] == [2, 1, 2]
+    assert edit.clips[1].at("desk", edit.offsets) == 95
+    assert edit.clips[1].at("program", edit.offsets) == 125
+
+
+@pytest.mark.parametrize(
+    ("clip", "error"),
+    [
+        ({"start_ms": False}, "start_ms"),
+        ({"start_ms": 95}, "end_ms"),
+        ({"unrecognized": 0}, "unknown keys"),
+        ({"source": "website"}, "source must"),
+        ({"source": "program", "inset": "program"}, "inset"),
+        ({"audio": "lesson"}, "lesson audio"),
+        ({"source": "lesson", "inset": "program"}, "capture_start_ms"),
+        ({"capture_start_ms": 0}, "capture_start_ms"),
+        ({"card_ms": 50}, "requires a chapter"),
+        ({"emphasis": {"x": 40, "y": 50, "cursor": 1}}, "boolean"),
+    ],
+)
+def test_invalid_edit_clips(tmp_path: Path, clip: dict, error: str) -> None:
+    from democreate.export._edit_recipe import _load_edit
+
+    row = {"source": "desk", "start_ms": 0, "end_ms": 100, **clip}
+    with pytest.raises(ValueError, match=error):
+        _load_edit(_recipe(tmp_path / "bad.json", row))
+
+
+def test_caption_formats_and_overlap(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import (
+        _Caption,
+        _ordered,
+        _read_captions,
+        _subtitles,
+    )
+
+    expected = (_Caption(210, 900, "Desk\nProgram"), _Caption(1000, 1500, "Lesson"))
+    for kind in ("vtt", "srt"):
+        file = tmp_path / f"text.{kind}"
+        file.write_text(_subtitles(expected, vtt=kind == "vtt"), encoding="utf-8")
+        assert _ordered(_read_captions(file), 1500) == expected
+    with pytest.raises(ValueError, match="disjoint"):
+        _ordered([*expected, _Caption(1399, 1600, "Overlap")], 1700)
+    with pytest.raises(ValueError, match="interval"):
+        _read_captions(_write(tmp_path / "bad.srt", "oops\n"))
+    with pytest.raises(ValueError, match="header"):
+        _read_captions(_write(tmp_path / "bad.vtt", "oops\n"))
+
+
+def _write(path: Path, text: str) -> Path:
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _pack(path: Path, agenda: Path, *, fill: bool = True) -> Path:
+    path.mkdir()
+    for name in ("lesson.mp4", "poster.jpg"):
+        if fill:
+            (path / name).write_bytes(b"structural fixture")
+    _write(path / "captions.vtt", "WEBVTT\n\n00:00.140 --> 00:00.480\nAn instrument.\n")
+    _write(path / "captions.srt", "1\n00:00:00,140 --> 00:00:00,480\nAn instrument.\n")
+    _write(path / "transcript.txt", "An instrument.\n")
+    return _json(path / "lesson.json", {
+        "version": 1, "title": "Public lesson", "bundle": path.name,
+        "agenda_sha256": hashlib.sha256(agenda.read_bytes()).hexdigest(),
+        "segment": 3 if path.name == "synthobs" else 2, "duration_ms": 700,
+        "chapters": [{"start_ms": 240, "title": "Instrument"}],
+        "credits": ["DemoCreate"], "rights": "CC0",
+        "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in path.iterdir()},
+    })
+
+
+def test_lesson_pack_binds_agenda_and_retimes_captions(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import (
+        _Caption,
+        _expected_segment,
+        _load_edit,
+        _load_lesson,
+        _timeline,
+    )
+
+    agenda = _json(tmp_path / "synthobs.json", {"segments": [{}, {}, {}]})
+    pack = tmp_path / "synthobs"
+    _pack(pack, agenda)
+    lesson = _load_lesson(pack, agenda)
+    edit = _load_edit(_recipe(
+        tmp_path / "edl.json",
+        {"source": "desk", "start_ms": 0, "end_ms": 500, "chapter": "Start"},
+        {"source": "lesson", "start_ms": 200, "end_ms": 400},
+    ))
+    captions, chapters = _timeline(edit, lesson, ())
+    assert captions == (_Caption(500, 700, "An instrument."),)
+    assert chapters == {0: "Start", 540: "Instrument"}
+    assert _expected_segment("interview", {"segments": [{}, {"role": "Slides"}, {}]}) == 2
+    assert _expected_segment("interview", {"segments": [{"role": "Slides"}, {}, {"role": "Slides"}]}) == 3
+    with pytest.raises(ValueError, match="no Slides"):
+        _expected_segment("interview", {"segments": [{}]})
+    (pack / "lesson.mp4").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="asset SHA-256 mismatch"):
+        _load_lesson(pack, agenda)
+    agenda.write_bytes(agenda.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="agenda_sha256"):
+        _load_lesson(pack, agenda)
+    (pack / "extra.txt").touch()
+    with pytest.raises(ValueError, match="exactly the six"):
+        _load_lesson(pack, agenda)
+
+
+def test_graphics_and_file_structure(tmp_path: Path) -> None:
+    from PIL import Image
+
+    from democreate.export._edit_recipe import _load_edit
+    from democreate.export._edit_render import _faststart, _graphics
+
+    cut = {"source": "desk", "start_ms": 0, "end_ms": 700, "chapter": "Desk",
+           "emphasis": {"x": 999, "y": 1000, "zoom": 150, "callout": "Focus"}}
+    edit = _load_edit(_recipe(tmp_path / "graph.json", cut))
+    layers = _graphics(edit.clips[0], tmp_path)
+    assert [(path.name, start, end) for path, start, end in layers] == [
+        ("focus.png", 0, 700), ("chapter.png", 0, 700),
+    ]
+    with Image.open(layers[0][0]) as frame:
+        assert frame.getpixel((12, 15))[3] == 0
+        assert frame.getpixel((150, 930))[3] == 236
+    box = tmp_path / "test.mp4"
+    box.write_bytes(b"\0\0\0\x08ftyp\0\0\0\x08moov\0\0\0\x08mdat")
+    assert _faststart(box)
+    box.write_bytes(b"\0\0\0\x08ftyp\0\0\0\x08mdat\0\0\0\x08moov")
+    assert not _faststart(box)
+
+
+def _ffmpeg(*args: str) -> None:
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", *args],
+        check=True, stdin=subprocess.DEVNULL, timeout=60,
+    )
+
+
+def _motion(path: Path, *, tone: int, master: bool = False) -> None:
+    _ffmpeg(
+        "-f", "lavfi", "-i", f"testsrc2=s={'1920x1080' if master else '320x180'}:rate=30",
+        "-f", "lavfi", "-i", f"sine=f={tone}:r=48000",
+        "-t", "0.7" if master else "1.4", "-c:v", "libx264", "-preset", "ultrafast",
+        "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2",
+        "-movflags", "+faststart", str(path),
+    )
+
+
+@pytest.mark.backend
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="native media tools absent")
+def test_cli_moving_edit_roundtrip(tmp_path: Path) -> None:
+    from PIL import Image, ImageChops
+    from typer.testing import CliRunner
+
+    from democreate.cli import app
+
+    desk, program, voice = (tmp_path / name for name in ("desk.mkv", "program.mp4", "voice.wav"))
+    _motion(desk, tone=340)
+    _motion(program, tone=630)
+    # Real PCM voice-shaped fixture. The wave header also exercises .wav ingestion.
+    _ffmpeg("-f", "lavfi", "-i", "sine=f=880:r=48000", "-t", "0.4", str(voice))
+    with wave.open(str(voice), "rb") as wav:
+        assert wav.getnframes() > 0
+    agenda = _json(tmp_path / "synthobs.json", {"segments": [{}, {}, {}]})
+    pack = tmp_path / "synthobs"
+    pack_file = _pack(pack, agenda, fill=False)
+    _motion(pack / "lesson.mp4", tone=1100, master=True)
+    Image.new("RGB", (1920, 1080), "white").save(pack / "poster.jpg")
+    manifest = json.loads(pack_file.read_text(encoding="utf-8"))
+    for name in ("lesson.mp4", "poster.jpg"):
+        manifest["sha256"][name] = hashlib.sha256((pack / name).read_bytes()).hexdigest()
+    _json(pack_file, manifest)
+    recipe = _recipe(
+        tmp_path / "compose.json",
+        {"source": "desk", "start_ms": 51, "end_ms": 653, "inset": "program",
+         "audio": "program", "chapter": "Desk", "card_ms": 150,
+         "emphasis": {"x": 520, "y": 476, "zoom": 125, "callout": "Control",
+                      "start_ms": 200, "end_ms": 500}},
+        {"source": "program", "start_ms": 659, "end_ms": 1012, "chapter": "On air"},
+        {"source": "lesson", "start_ms": 100, "end_ms": 620, "chapter": "Lesson"},
+        offsets_ms={"desk": 15, "program": -15}, narration_delay_ms=30, poster_ms=1455,
+        captions=[{"start_ms": 25, "end_ms": 480, "text": "A desk control."}],
+    )
+    runner = CliRunner()
+    output = tmp_path / "master"
+    rendered = runner.invoke(app, [
+        "edit", "render", str(recipe), "--desk", str(desk), "--program", str(program),
+        "--lesson", str(pack), "--agenda", str(agenda), "--narration", str(voice),
+        "--output", str(output), "--preset", "ultrafast",
+    ])
+    assert rendered.exit_code == 0, rendered.output
+    result = json.loads(rendered.stdout)
+    assert result["frames"] == 44
+    assert result["captions"] == 2
+    assert result["quality"]["silent"] is False
+    assert [row["first_frame"] for row in result["cuts"]] == [0, 18, 29]
+    checked = runner.invoke(app, ["edit", "verify", str(output)])
+    assert checked.exit_code == 0, checked.output
+    for time, name in (("0.2", "a.png"), ("0.4", "b.png")):
+        _ffmpeg("-ss", time, "-i", str(output / "video.mp4"), "-frames:v", "1", str(tmp_path / name))
+    with Image.open(tmp_path / "a.png") as first, Image.open(tmp_path / "b.png") as second:
+        # Both the large Desk view and Program inset advance.
+        assert ImageChops.difference(first, second).crop((400, 220, 1100, 700)).getbbox()
+        assert ImageChops.difference(first, second).crop((1350, 80, 1800, 340)).getbbox()
+    (output / "captions.vtt").write_text("changed", encoding="utf-8")
+    rejected = runner.invoke(app, ["edit", "verify", str(output)])
+    assert rejected.exit_code == 1
+    assert "SHA-256 mismatch" in rejected.output
