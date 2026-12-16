@@ -225,3 +225,7 @@ tasks:
     QuickTime chapter track before the fix. With scoped metadata mapping
     the encoded titles and marker times matched at 0 and 267 ms. Verification
     rejected altered titles and times. All 19 edit tests passed.
+    Follow-up on 2026-12-15 reproduced a marker reset in a seven-minute
+    captioned mux using an automatic 18 MHz movie clock. A 1,000 Hz clock
+    preserved all four test markers. A separate 18-minute stream-copy check
+    matched 23 marker titles and times in FFprobe and AVFoundation.
