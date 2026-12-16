@@ -112,7 +112,8 @@ def render_edit(
                 "captions": len(cues),
                 "chapters": [{"start_ms": time, "title": title} for time, title in chapters.items()],
                 "lesson": {"bundle": pack.bundle, "agenda_sha256": pack.agenda_sha256,
-                           "segment": pack.segment} if pack else None,
+                           "segment": pack.segment, "credits": list(pack.credits),
+                           "rights": pack.rights} if pack else None,
                 "cuts": [
                     {"source": cut.source, "source_start_ms": cut.at(cut.source, edit.offsets),
                      "source_end_ms": cut.at(cut.source, edit.offsets) + cut.end - cut.start,

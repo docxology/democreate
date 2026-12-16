@@ -91,7 +91,8 @@ to the nearest 30 fps frame, and the exact boundaries appear in the report.
 Lesson packs match the original public agenda bytes and carry a manifest,
 movie, JPEG, VTT, SRT and transcript. DemoCreate checks the slug, expected
 segment and asset digests, and checks the lesson movie's encode profile.
-Lesson chapter markers are remapped into selected ranges. Lesson captions
+The report carries the pack's credits and rights. Lesson chapter markers are
+remapped into selected ranges. Lesson captions
 follow audible lesson audio. Output cues must be ordered and disjoint,
 including remapped lesson cues. Supply authored output-time captions for the
 rest of the film. The captions and transcript carry the supplied text.

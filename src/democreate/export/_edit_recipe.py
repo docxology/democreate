@@ -295,6 +295,8 @@ class _Lesson:
     duration: int
     chapters: tuple[tuple[int, str], ...]
     captions: tuple[_Caption, ...]
+    credits: tuple[str, ...]
+    rights: str
 
 
 def _expected_segment(slug: str, agenda: dict[str, Any]) -> int:
@@ -322,7 +324,7 @@ def _load_lesson(path: Path, agenda: Path) -> _Lesson:
     )
     _integer(item["version"], "lesson version", 1, 1)
     _text(item["title"], "lesson title", 500)
-    _text(item["rights"], "lesson rights", 4000, multiline=True)
+    rights = _text(item["rights"], "lesson rights", 4000, multiline=True)
     _text(item["bundle"], "lesson bundle")
     if item["bundle"] != path.name or item["bundle"] != agenda.stem:
         raise ValueError("lesson bundle, directory and agenda filenames must share the slug")
@@ -335,8 +337,10 @@ def _load_lesson(path: Path, agenda: Path) -> _Lesson:
     if number != _expected_segment(agenda.stem, _object(json.loads(agenda_bytes, object_pairs_hook=_unique))):
         raise ValueError("lesson segment differs from the FourCast agenda mapping")
     duration = _integer(item["duration_ms"], "lesson duration_ms", 34)
-    for value in _list(item["credits"], "credits", 500):
+    credits = tuple(
         _text(value, "credit", 2000, multiline=True)
+        for value in _list(item["credits"], "credits", 500)
+    )
     chapters = []
     for value in _list(item["chapters"], "lesson chapters", 500):
         chapter = _object(value, "start_ms title")
@@ -352,7 +356,10 @@ def _load_lesson(path: Path, agenda: Path) -> _Lesson:
     captions = _ordered(_read_captions(files["captions.vtt"]), duration)
     if captions != _ordered(_read_captions(files["captions.srt"]), duration):
         raise ValueError("lesson VTT and SRT cues differ")
-    return _Lesson(files["lesson.mp4"], path.name, agenda_hash, number, duration, tuple(chapters), captions)
+    return _Lesson(
+        files["lesson.mp4"], path.name, agenda_hash, number, duration,
+        tuple(chapters), captions, credits, rights,
+    )
 
 
 def _timeline(
