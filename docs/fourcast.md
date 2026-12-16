@@ -115,7 +115,8 @@ to the nearest 30 fps frame, and the exact boundaries appear in the report.
   lesson picture. An explicit audio selection requires that track to exist.
   The narration WAV is mixed after editing and its signal ducks the selected bed.
 - Set `chapter` for an MP4 chapter and a noir title card over the opening
-  picture. `card_ms` defaults to 1,200 ms and zero hides the card.
+  picture. `card_ms` defaults to 1,200 ms and zero hides the card. If the
+  first chapter starts after zero, the edit title labels the opening interval.
 - Use `emphasis` with `x` and `y` in 0–1000 coordinates on the fitted main
   picture. `zoom` is 100–250 percent across the cut. The pointer ring
   defaults on. Set `cursor: false` to hide the ring. The ring and optional
@@ -138,7 +139,9 @@ when cues are present. The output includes `poster.jpg`, `captions.vtt`,
 `captions.srt`, `transcript.txt` and `report.json`. Verification checks
 asset digests, caption/transcript agreement, poster geometry, video frame
 count, stream duration, strict media decode, sampled picture variance and
-audio energy when a track is selected. Check the beginning and end of the
+audio energy when a track is selected. For chaptered films, verification
+also requires a QuickTime text track and checks the chapter titles and
+start times against the report. Check the beginning and end of the
 show in a player and sample edit points for alignment, caption legibility
 and mix balance. The report measures encoded content and does not measure
 acoustic onset accuracy or subjective intelligibility.

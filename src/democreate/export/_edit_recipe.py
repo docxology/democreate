@@ -385,4 +385,8 @@ def _timeline(
             right = min(start + min(cue.end, clip.end) - clip.start, limit)
             if left < right:
                 captions.append(_Caption(left, right, cue.text))
+    # QuickTime starts its first chapter at zero. Preserve a later first
+    # marker by naming the opening interval after the edit.
+    if chapters:
+        chapters.setdefault(0, edit.title)
     return _ordered(sorted(captions, key=lambda cue: cue.start), edit.duration), dict(sorted(chapters.items()))

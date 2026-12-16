@@ -116,6 +116,8 @@ resolves to archived 0.6.2, not this candidate.
   registration and task synchronization remain explicitly unverified.
 
 ### Fixed
+- Preserve QuickTime chapter titles in edited MP4s while dropping source
+  metadata. Verification checks the text track, titles and start times.
 - Narrated edits preserve the final partial audio block when FFmpeg reads
   the joined clips and narration in different block sizes. The duration
   and decode checks remain unchanged.

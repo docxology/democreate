@@ -65,12 +65,16 @@ def _run(binary: str, *args: str, stage: str, timeout: int = 1800) -> bytes:  # 
     return result.stdout
 
 
-def _probe(path: Path, formats: str = _VIDEO_FORMATS) -> _Input:  # pragma: no cover - native
+def _probe(
+    path: Path, formats: str = _VIDEO_FORMATS, *,
+    chapters: list[dict[str, Any]] | None = None,
+) -> _Input:  # pragma: no cover - native
     if not path.is_file():
         raise RenderError(f"missing media: {path}")
     data = json.loads(_run(
         "ffprobe", "-protocol_whitelist", "file", "-format_whitelist", formats,
-        "-show_streams", "-show_format", "-of", "json", str(path.resolve()),
+        "-show_streams", "-show_format", *(["-show_chapters"] if chapters is not None else []),
+        "-of", "json", str(path.resolve()),
         stage="media probe", timeout=60,
     ))
     container = data.get("format", {})
@@ -87,6 +91,17 @@ def _probe(path: Path, formats: str = _VIDEO_FORMATS) -> _Input:  # pragma: no c
     if not math.isfinite(start):
         raise RenderError("media has no finite start time")
     streams: list[dict[str, Any]] = data.get("streams", [])
+    if chapters is not None:
+        # A Nero chapter list alone can mask a missing QuickTime text track.
+        if chapters and not any(s.get("codec_tag_string") == "text" for s in streams):
+            raise RenderError("master is missing its QuickTime chapter track")
+        actual = [
+            {"start_ms": round(float(c["start_time"]) * 1000),
+             "title": c.get("tags", {}).get("title", "")}
+            for c in data.get("chapters", [])
+        ]
+        if actual != chapters:
+            raise RenderError("master chapter titles or start times differ from the report")
     video: dict[str, Any] = next((s for s in streams if s["codec_type"] == "video"
                   and not s.get("disposition", {}).get("attached_pic")), {})
     audio: dict[str, Any] = next((s for s in streams if s["codec_type"] == "audio"), {})
@@ -336,7 +351,9 @@ def _assemble(
     args += ["-f", "ffmetadata", "-i", str(metadata)]
     _run(
         "ffmpeg", *args, "-map", "0:v:0", *audio, *subtitle,
-        "-map_metadata", "-1", "-map_chapters", str(number),
+        # Disable source tags by scope. A blanket -map_metadata -1 also
+        # discards chapter titles and breaks the QuickTime chapter track.
+        "-map_metadata:g", "-1", "-map_metadata:s", "-1", "-map_chapters", str(number),
         "-metadata", f"title={edit.title}", "-c:v", "copy",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         "-t", f"{edit.frames / _FPS:.9f}", "-movflags", "+faststart",
@@ -352,9 +369,9 @@ def _assemble(
 
 
 def _quality(
-    video: Path, frames: int, *, expect_audio: bool,
+    video: Path, frames: int, *, expect_audio: bool, chapters: list[dict[str, Any]],
 ) -> dict[str, Any]:  # pragma: no cover - native
-    media = _probe(video)
+    media = _probe(video, chapters=chapters)
     if not _profile(media) or int(media.video.get("nb_frames", 0)) != frames:
         raise RenderError("master must contain the exact 1080p30 H.264 frames and faststart stereo AAC")
     duration = frames / _FPS
