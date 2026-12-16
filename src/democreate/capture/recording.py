@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -251,6 +252,13 @@ async def _record(recipe: _Recipe, directory: Path) -> dict[str, Any]:  # pragma
     }
 
 
+def _check_output_environment() -> None:
+    # Both native driver traces and Python protocol tracing can print the
+    # original arguments, bypassing the command's redacted event writer.
+    if "DEBUGP" in os.environ or os.environ.get("DEBUG", "").strip() or os.environ.get("PWDEBUG", "").strip():
+        raise CaptureError("clear DEBUG, DEBUGP and PWDEBUG to record redacted events")
+
+
 def _fresh_output(path: Path) -> None:
     if path.exists() or path.is_symlink():
         raise CaptureError("browser capture output must be a fresh directory")
@@ -273,6 +281,7 @@ def record_viewport(recipe: Path, output: Path) -> dict[str, Any]:
     """
     instructions = _load_recipe(recipe)
     _fresh_output(output)
+    _check_output_environment()
     if not _have("playwright"):
         raise BackendUnavailableError("playwright", extra="browser")
     try:  # pragma: no cover - native adapter

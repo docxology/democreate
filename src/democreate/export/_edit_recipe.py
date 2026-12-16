@@ -21,6 +21,7 @@ _CLOCK = r"(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9][.,][0-9]{3}"
 _TIMING = re.compile(rf"({_CLOCK})[ \t]+-->[ \t]+({_CLOCK})(?:[ \t]+.*)?")
 _SHA = re.compile(r"[0-9a-f]{64}")
 _ASSETS = {"lesson.mp4", "poster.jpg", "captions.vtt", "captions.srt", "transcript.txt"}
+_PACK_FILES = _ASSETS | {"lesson.json"}
 
 
 def _digest(path: Path) -> str:
@@ -314,7 +315,7 @@ def _expected_segment(slug: str, agenda: dict[str, Any]) -> int:
 
 def _load_lesson(path: Path, agenda: Path) -> _Lesson:
     files = {p.name: p for p in path.iterdir()}
-    if set(files) != _ASSETS | {"lesson.json"} or any(
+    if set(files) != _PACK_FILES or any(
         p.is_symlink() or not p.is_file() for p in files.values()
     ):
         raise ValueError("lesson pack needs exactly the six regular FourCast files")
@@ -341,7 +342,7 @@ def _load_lesson(path: Path, agenda: Path) -> _Lesson:
         _text(value, "credit", 2000, multiline=True)
         for value in _list(item["credits"], "credits", 500)
     )
-    chapters = []
+    chapters: list[tuple[int, str]] = []
     for value in _list(item["chapters"], "lesson chapters", 500):
         chapter = _object(value, "start_ms title")
         start = _integer(chapter["start_ms"], "chapter start_ms", 0, duration - 1)

@@ -240,3 +240,49 @@ def test_cli_moving_edit_roundtrip(tmp_path: Path) -> None:
     rejected = runner.invoke(app, ["edit", "verify", str(output)])
     assert rejected.exit_code == 1
     assert "SHA-256 mismatch" in rejected.output
+
+
+def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:
+    from decimal import Decimal
+
+    from democreate.export._edit_recipe import _load_edit
+    from democreate.export._edit_render import _concat_script
+
+    clip = {"source": "desk", "start_ms": 0, "end_ms": 34}
+    edit = _load_edit(_recipe(tmp_path / "short-cuts.json", *([clip] * 24)))
+    assert edit.frames == 24
+    durations = [
+        Decimal(line.removeprefix("duration "))
+        for line in _concat_script(edit, "mp4").splitlines()
+        if line.startswith("duration ")
+    ]
+    assert len(durations) == 24
+    assert sum(durations) == Decimal("0.800000")
+
+
+@pytest.mark.backend
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="native media tools absent")
+def test_preserve_delayed_audio_and_verify_single_frame(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import _load_edit
+    from democreate.export._edit_render import _encode_cut, _probe
+    from democreate.export.edit import render_edit
+
+    delayed = tmp_path / "delayed.mp4"
+    _ffmpeg(
+        "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=0.7",
+        "-itsoffset", "0.2", "-f", "lavfi", "-i", "sine=f=500:r=48000:d=0.5",
+        "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(delayed),
+    )
+    edit = _load_edit(_recipe(
+        tmp_path / "delayed-cut.json", {"source": "program", "start_ms": 50, "end_ms": 600},
+    ))
+    _encode_cut(edit.clips[0], edit.offsets, {"program": _probe(delayed)}, tmp_path, "delay", "ultrafast")
+    with wave.open(str(tmp_path / "delay.wav"), "rb") as wav:
+        assert wav.readframes(4800) == bytes(4800 * 4)
+        wav.setpos(12000)
+        assert wav.readframes(1200) != bytes(1200 * 4)
+
+    still = _recipe(tmp_path / "still.json", {"source": "desk", "start_ms": 0, "end_ms": 34})
+    result = render_edit(still, tmp_path / "still", desk=delayed, preset="ultrafast")
+    assert result["frames"] == 1
+    assert result["quality"]["silent"] is True
