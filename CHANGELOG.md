@@ -116,6 +116,9 @@ resolves to archived 0.6.2, not this candidate.
   registration and task synchronization remain explicitly unverified.
 
 ### Fixed
+- Narrated edits preserve the final partial audio block when FFmpeg reads
+  the joined clips and narration in different block sizes. The duration
+  and decode checks remain unchanged.
 - Annotation scoring rejects integer-to-binary64 precision loss instead of
   silently turning a declared failing error into a passing threshold result.
   Large losslessly representable integers remain supported.

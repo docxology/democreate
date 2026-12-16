@@ -310,13 +310,17 @@ def _assemble(
     if narration is not None:
         args += _timed_input(narration.path, 0, formats="wav")
         samples = _SAMPLES_PER_FRAME * edit.frames
+        # FFmpeg 9.1 can drop the bed's tail when sidechaincompress receives
+        # different block sizes. Keep the final partial block on both paths.
+        block = "asetnsamples=n=1024:p=0"
         voice = (
             f"[2:{narration.audio['index']}]aformat=sample_rates=48000:channel_layouts=stereo,"
             f"adelay={edit.narration_delay}:all=1,apad,atrim=end_sample={samples},"
-            "asplit[control][voice]"
+            f"{block},asplit[control][voice]"
         )
         mix = (
-            "[1:a:0][control]sidechaincompress=threshold=0.025:ratio=8:attack=12:"
+            f"[1:a:0]{block}[source];"
+            "[source][control]sidechaincompress=threshold=0.025:ratio=8:attack=12:"
             "release=200[bed];[bed][voice]amix=inputs=2:duration=first:normalize=0,"
             "alimiter=limit=0.95:level=0:latency=1[mix]"
         )

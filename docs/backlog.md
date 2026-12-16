@@ -7,6 +7,9 @@ automatically update these files.
 
 ## Minor
 
+- [x] 2026-12-15 — Preserved the end of narrated edits on FFmpeg 9.1.
+      [Native regression](../tests/export/test_edit.py) checks the encoded
+      duration and decodes a tone confined to the last partial block.
 - [x] 2026-12-15 — Corrected grouped FourCast film downloads and replaced
       per-show kits with the lesson and production archives in
       [the gallery](fourcast-gallery.md) and [editing guide](fourcast.md).
