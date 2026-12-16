@@ -11,6 +11,7 @@ from PIL import Image
 
 from ..errors import RenderError
 from ._edit_recipe import (
+    _PACK_FILES,
     Source,
     _digest,
     _integer,
@@ -29,6 +30,14 @@ __all__ = ["render_edit", "verify_edit"]
 
 _DELIVERY = ("video.mp4", "poster.jpg", "captions.vtt", "captions.srt", "transcript.txt")
 _PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow")
+
+
+def _file_versions(paths: list[Path]) -> list[tuple[int, ...]]:
+    versions = []
+    for path in paths:
+        stat = path.stat()
+        versions.append((stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    return versions
 
 
 def render_edit(
@@ -57,9 +66,13 @@ def render_edit(
             raise ValueError("output directory already exists")
         if preset not in _PRESETS:
             raise ValueError(f"preset must be one of {', '.join(_PRESETS)}")
-        edit = _load_edit(recipe)
         if (lesson is None) != (agenda is None):
             raise ValueError("pass both --lesson and --agenda")
+        paths = [recipe, *(p for p in (desk, program, lesson, agenda, narration, captions) if p is not None)]
+        if lesson is not None:
+            paths.extend(lesson / name for name in sorted(_PACK_FILES))
+        source_versions = _file_versions(paths)
+        edit = _load_edit(recipe)
         pack = _load_lesson(lesson, agenda) if lesson is not None and agenda is not None else None
         if captions is not None and edit.captions:
             raise ValueError("choose inline captions or --captions")
@@ -67,7 +80,7 @@ def render_edit(
             raise ValueError("--captions requires VTT or SRT")
         authored = _ordered(_read_captions(captions), edit.duration) if captions else edit.captions
         cues, chapters = _timeline(edit, pack, authored)
-        paths: dict[Source, Path | None] = {
+        source_paths: dict[Source, Path | None] = {
             "desk": desk, "program": program, "lesson": pack.path if pack else None,
         }
         wanted: set[Source] = set()
@@ -81,7 +94,7 @@ def render_edit(
                 raise ValueError("lesson cut exceeds the pack duration_ms")
         inputs = {}
         for name in sorted(wanted):
-            source_path = paths[name]
+            source_path = source_paths[name]
             if source_path is None:
                 raise ValueError(f"edit requires --{name} media")
             inputs[name] = _probe(source_path)
@@ -123,6 +136,8 @@ def render_edit(
                 "sha256": {name: _digest(stage / name) for name in _DELIVERY},
             }
             report["quality"] = _verify_assets(stage, report)
+            if _file_versions(paths) != source_versions:
+                raise ValueError("edit inputs changed while rendering")
             (stage / "report.json").write_text(
                 json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
             )

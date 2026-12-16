@@ -256,3 +256,24 @@ def test_failed_assertion_leaves_no_output_or_sensitive_error(tmp_path: Path) ->
         pytest.skip(str(exc))
     assert not output.exists()
     assert not list(tmp_path.glob(".democreate-browser-*"))
+
+
+def test_record_cli_refuses_protocol_debug_without_echoing_recipe(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from democreate.cli import app
+
+    path = tmp_path / "capture.json"
+    marker = "sensitive-local-fixture"
+    path.write_text(json.dumps({
+        "version": 1,
+        "steps": [{"action": "navigate", "url": f"https://example.test/?query={marker}"}],
+    }), encoding="utf-8")
+    output = tmp_path / "recording"
+    result = CliRunner().invoke(
+        app, ["edit", "record", str(path), "--output", str(output)], env={"DEBUGP": ""},
+    )
+    assert result.exit_code == 1
+    assert marker not in result.output
+    assert "clear DEBUG" in result.output
+    assert not output.exists()

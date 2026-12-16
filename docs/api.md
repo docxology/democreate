@@ -847,7 +847,7 @@ Content-asserting verification for rendered video.
 ### Functions
 
 - **`parse_ffprobe(probe: 'dict[str, Any]', *, path: 'Path', expected_width: 'int | None' = None, expected_height: 'int | None' = None, min_duration_s: 'float' = 1.0, min_audio_ratio: 'float' = 0.9) -> 'VideoReport'`** — Build a :class:`VideoReport` from parsed ``ffprobe -of json`` output (pure).
-- **`verify_video(path: 'Path', *, expected_width: 'int | None' = None, expected_height: 'int | None' = None, min_duration_s: 'float' = 1.0, check_content: 'bool' = True) -> 'VideoReport'`** — Run full content-asserting verification on a real video file.
+- **`verify_video(path: 'Path', *, expected_width: 'int | None' = None, expected_height: 'int | None' = None, min_duration_s: 'float' = 1.0, check_content: 'bool' = True, sample_time_s: 'float | None' = None) -> 'VideoReport'`** — Run full content-asserting verification on a real video file.
 
 ## `democreate.export.chapters`
 

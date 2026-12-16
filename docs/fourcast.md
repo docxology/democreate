@@ -2,7 +2,7 @@
 
 Use `democreate edit` for moving Desk, Program and lesson footage. The commands
 take local source files and publish each verified delivery in a new directory.
-The [FourCast gallery](fourcast-gallery.md) lists the 16 show recipes and planned
+The [FourCast gallery](fourcast-gallery.md) lists the 16 shows and planned
 release destinations.
 
 ## Record a browser viewport
@@ -37,12 +37,15 @@ These timings are approximate relative to the first encoded frame. Events
 contain step number, action, status and coordinate-click positions. Use
 public-safe URLs, page states and inputs because the WebM records pixels.
 The recorder leaves URLs, selectors, assertion strings and field values out
-of event output and step errors. [Playwright recording reference](https://playwright.dev/python/docs/videos)
+of event output and step errors. Clear debug environment variables
+(`DEBUG`, `DEBUGP`, and `PWDEBUG`) before recording. From an async Python
+caller, invoke the synchronous library function via `asyncio.to_thread`.
+[Playwright recording reference](https://playwright.dev/python/docs/videos)
 
 ## Compose the edited cut
 
 Install native FFmpeg with FFprobe, libx264 and AAC on PATH. Choose matching
-physical events in the Desk and Program recordings to set the time offsets.
+physical events in finalized Desk and Program recordings to set the time offsets.
 Use the same capture clock throughout the edit and check that both tracks
 remain aligned near the end.
 

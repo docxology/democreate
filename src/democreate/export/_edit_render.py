@@ -34,11 +34,13 @@ class _Input:
     video: dict[str, Any]
     audio: dict[str, Any]
     duration: float
+    start: float
 
     def length(self, stream: dict[str, Any]) -> float:
         try:
-            length = float(stream.get("duration", self.duration))
-        except (ValueError, TypeError):
+            end = float(stream["duration"]) + float(stream.get("start_time", self.start))
+            length = end - self.start
+        except (KeyError, ValueError, TypeError):
             return self.duration
         return length if math.isfinite(length) else self.duration
 
@@ -78,11 +80,17 @@ def _probe(path: Path, formats: str = _VIDEO_FORMATS) -> _Input:  # pragma: no c
         raise RenderError("media duration is unavailable") from exc
     if not math.isfinite(duration) or duration <= 0:
         raise RenderError("media has no finite positive duration")
-    streams = data.get("streams", [])
-    video = next((s for s in streams if s["codec_type"] == "video"
+    try:
+        start = float(container.get("start_time", 0))
+    except (TypeError, ValueError) as exc:
+        raise RenderError("media start time is unavailable") from exc
+    if not math.isfinite(start):
+        raise RenderError("media has no finite start time")
+    streams: list[dict[str, Any]] = data.get("streams", [])
+    video: dict[str, Any] = next((s for s in streams if s["codec_type"] == "video"
                   and not s.get("disposition", {}).get("attached_pic")), {})
-    audio = next((s for s in streams if s["codec_type"] == "audio"), {})
-    return _Input(path.resolve(), video, audio, duration)
+    audio: dict[str, Any] = next((s for s in streams if s["codec_type"] == "audio"), {})
+    return _Input(path.resolve(), video, audio, duration, start)
 
 
 def _faststart(path: Path) -> bool:
@@ -257,7 +265,8 @@ def _encode_cut(
     samples = _SAMPLES_PER_FRAME * clip.frames
     _run(
         "ffmpeg", *audio_args, "-map", audio_map, "-map_metadata", "-1",
-        "-af", f"aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=end_sample={samples}",
+        "-af", "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,"
+        f"apad,atrim=end_sample={samples}",
         "-c:a", "pcm_s16le", str(root / f"{name}.wav"), stage=f"{name} audio",
     )
 
@@ -272,16 +281,25 @@ def _chapter_file(path: Path, chapters: dict[int, str], duration: int) -> None:
     path.write_text("\n".join(blocks) + "\n", encoding="utf-8")
 
 
+def _concat_script(edit: _Edit, suffix: str) -> str:
+    lines = []
+    for index, cut in enumerate(edit.clips):
+        # The concat demuxer parses durations as whole microseconds. Quantize
+        # each absolute frame boundary once, then subtract, to avoid drift.
+        start = (cut.first_frame * 1_000_000 + _FPS // 2) // _FPS
+        end = ((cut.first_frame + cut.frames) * 1_000_000 + _FPS // 2) // _FPS
+        whole, micros = divmod(end - start, 1_000_000)
+        lines.append(f"file cut-{index:04}.{suffix}\nduration {whole}.{micros:06d}\n")
+    return "".join(lines)
+
+
 def _assemble(
     root: Path, destination: Path, edit: _Edit, chapters: dict[int, str],
     narration: _Input | None, with_captions: bool,
 ) -> None:  # pragma: no cover - native
     for suffix in ("mp4", "wav"):
         (root / f"{suffix}.ffconcat").write_text(
-            "".join(
-                f"file cut-{index:04}.{suffix}\nduration {cut.frames / _FPS:.9f}\n"
-                for index, cut in enumerate(edit.clips)
-            ), encoding="utf-8",
+            _concat_script(edit, suffix), encoding="utf-8",
         )
     args = [
         "-f", "concat", "-safe", "1", "-i", str(root / "mp4.ffconcat"),
@@ -341,6 +359,7 @@ def _quality(
     evidence = verify_video(
         video, expected_width=_WIDTH, expected_height=_HEIGHT,
         min_duration_s=max(0.001, (_ms(frames) - 34) / 1000),
+        sample_time_s=0.0 if frames == 1 else None,
     )
     problems = evidence.problems
     if not expect_audio and evidence.is_silent:

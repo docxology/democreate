@@ -183,6 +183,7 @@ def verify_video(
     expected_height: int | None = None,
     min_duration_s: float = 1.0,
     check_content: bool = True,
+    sample_time_s: float | None = None,
 ) -> VideoReport:  # pragma: no cover - requires ffprobe/ffmpeg binaries
     """Run full content-asserting verification on a real video file.
 
@@ -193,6 +194,8 @@ def verify_video(
         check_content: Strictly decode video/audio and assert non-silent audio
             and a nonblank in-range frame (requires ffmpeg). When ``False``,
             only structural checks run.
+        sample_time_s: Optional frame sample time relative to the video stream's
+            start. Defaults to the middle of the measured stream.
 
     Returns:
         A :class:`VideoReport`. Inspect ``report.ok``.
@@ -238,8 +241,9 @@ def verify_video(
         # Seek in the stream's actual timestamp interval, even when the media
         # starts at a nonzero timestamp. Input seeking avoids decoding its prefix.
         start = _to_float(video.get("start_time"))
+        sample = report.duration_s / 2 if sample_time_s is None else sample_time_s
         report.frame_variance = (
-            _sample_frame_variance(path, sample_s=start + report.duration_s / 2)
+            _sample_frame_variance(path, sample_s=start + sample)
             if report.duration_s > 0 else None
         )
         if report.frame_variance is None:
