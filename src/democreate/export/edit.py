@@ -33,7 +33,7 @@ _PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "s
 
 
 def _file_versions(paths: list[Path]) -> list[tuple[int, ...]]:
-    versions = []
+    versions: list[tuple[int, ...]] = []
     for path in paths:
         stat = path.stat()
         versions.append((stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
