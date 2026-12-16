@@ -23,13 +23,16 @@ links the film groups and checksums.
 
 ## Record a browser viewport
 
-Install the optional `browser` extra and its Chromium recording binaries.
-Run this smoke test to record the public page at `example.com`.
+Use a separate browser environment for recording. On Apple Silicon the
+locked Playwright sync driver crashed during startup in a Python 3.15.2
+environment. Python 3.14 passed the viewport recording and playback tests
+on the same machine. These commands leave the project's main environment
+alone. The smoke test records the public page at `example.com`.
 
 ```sh
-uv sync --extra browser
-uv run playwright install chromium
-uv run democreate edit record examples/fourcast-browser.json --output output/viewport
+uv run --locked --isolated --python 3.14 --extra browser python -m playwright install chromium
+uv run --locked --isolated --python 3.14 --extra browser democreate edit record \
+  examples/fourcast-browser.json --output output/viewport
 ```
 
 For a rehearsal, copy the [browser recipe](../examples/fourcast-browser.json)
