@@ -256,7 +256,7 @@ def verify_video(
                 f"sampled frame is effectively blank (variance {report.frame_variance:.2f})"
             )
 
-    logger.info("verify %s → ok=%s problems=%s", path, report.ok, report.problems)
+    logger.info("verify %s → ok=%s problems=%s", path.name, report.ok, report.problems)
     return report
 
 

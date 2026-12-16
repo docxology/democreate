@@ -7,6 +7,9 @@ automatically update these files.
 
 ## Minor
 
+- [x] 2026-12-15 — Added optional source comparisons for
+      [edited deliveries](fourcast.md#compare-a-delivery-with-its-original-inputs)
+      and retained the existing delivery-only verification mode.
 - [x] 2026-12-15 — Restored QuickTime chapter navigation in edited films
       and checked the [chapter report](fourcast.md) against the encoded MP4.
 - [x] 2026-12-15 — Preserved the end of narrated edits on FFmpeg 9.1.

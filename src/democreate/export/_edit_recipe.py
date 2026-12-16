@@ -298,6 +298,7 @@ class _Lesson:
     captions: tuple[_Caption, ...]
     credits: tuple[str, ...]
     rights: str
+    video_sha256: str
 
 
 def _expected_segment(slug: str, agenda: dict[str, Any]) -> int:
@@ -359,7 +360,7 @@ def _load_lesson(path: Path, agenda: Path) -> _Lesson:
         raise ValueError("lesson VTT and SRT cues differ")
     return _Lesson(
         files["lesson.mp4"], path.name, agenda_hash, number, duration,
-        tuple(chapters), captions, credits, rights,
+        tuple(chapters), captions, credits, rights, hashes["lesson.mp4"],
     )
 
 

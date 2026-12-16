@@ -29,6 +29,8 @@ democreate render    DEMO     [--output] [--tts] [--voice] [--fps] [--captions]
                                                       animated HD MP4 + voiceover, then verify
 democreate verify    VIDEO    [--width] [--height] [--min-duration]
                                                       content-assert a video file
+democreate edit verify OUTPUT [--recipe FILE] [--lesson DIR --agenda FILE]
+                              [--captions FILE]       verify a finished edit against its inputs
 democreate score-sync ANNOTATIONS                    score supplied onset annotations as JSON
 democreate paper     PDF      [--repo] [--figures] [--output] [--pages] [--theme]
                               [--voice] [--tts] [--aspect] [--resolution] [--author]
@@ -265,6 +267,16 @@ Silent TTS can encode a video but correctly fails voiced-content verification,
 causing nonzero exit. Chapter embedding, container tags and unsigned poster
 outputs are attempted as configured and can log best-effort failures; a completed
 MP4 alone is not proof that every companion output exists. See [provenance](provenance.md).
+
+## `edit verify`
+
+Pass the directory produced by `edit render`. Without extra options this
+checks the delivery and outputs its measured quality. Use `--recipe` to
+compare the edit decisions and `--captions` to include an external source
+VTT or SRT. Supply `--lesson` and `--agenda` as a pair whenever the recipe
+cuts to a lesson. Input checks add a `provenance` object to the result.
+See [the original-input checks](fourcast.md#compare-a-delivery-with-its-original-inputs)
+for examples and the scope of checks on historical reports.
 
 ## `verify`
 

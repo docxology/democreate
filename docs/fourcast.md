@@ -146,3 +146,42 @@ show in a player and sample edit points for alignment, caption legibility
 and mix balance. The report measures encoded content and does not measure
 acoustic onset accuracy or subjective intelligibility.
 [FFmpeg filters reference](https://ffmpeg.org/ffmpeg-filters.html)
+
+## Compare a delivery with its original inputs
+
+Run `democreate edit verify OUTPUT` when all you have is the finished
+delivery. To check the edit decisions as well, supply the recipe and, for
+lesson cuts, the corresponding pack and agenda. For example, from a
+directory containing the film, recipe and lesson archives, run
+
+```sh
+democreate edit verify films/demo \
+  --recipe recipes/demo.json \
+  --lesson lessons/demo --agenda agendas/demo.json
+```
+
+The verifier reconstructs the edit title, frame count, duration, ordered
+cuts with source offsets, chapters and caption times. A cut with selected
+audio requires a report that expects audio. The lesson check compares the
+bundle, agenda bytes, segment, credits and rights and verifies the pack's
+files and movie profile. Supply `--lesson` and `--agenda` together. This
+pair also works alone for a pack identity check.
+
+When the render used an external subtitle file, pass the original
+`--captions host.vtt` or SRT alongside `--recipe`. The final
+`captions.vtt` can include extra cues from lesson clips. The verifier
+reports the scope of each comparison under `provenance`.
+
+| Result | Evidence |
+| --- | --- |
+| `timeline` | The supplied inputs reconstruct the reported timing and content. |
+| `identity` | The supplied pack agrees with the recorded lesson fields. |
+| `timeline_and_sha256`, `identity_and_sha256` | The input bytes also match the stored hashes. |
+| `lesson_cues_only`, `sidecars_only` | The external host cues were unavailable or their source is unknown. The verifier checks remapped lesson cues when present and checks the caption files against the transcript. |
+
+New renders record an `input_sha256` table for the recipe and any supplied
+lesson manifest, lesson movie and external captions. Even a whitespace edit
+changes the corresponding hash. Earlier deliveries lack these input hashes
+and can support only the comparisons derived from their reports and media.
+The report is unsigned. These checks cannot establish authorship, reproduce
+the original recordings or prove that every effect appears as intended.
