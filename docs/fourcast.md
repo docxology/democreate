@@ -130,6 +130,10 @@ remapped into selected ranges. Lesson captions
 follow audible lesson audio. Output cues must be ordered and disjoint,
 including remapped lesson cues. Supply authored output-time captions for the
 rest of the film. The captions and transcript carry the supplied text.
+Write inline captions and SRT as plain text. WebVTT character references
+are decoded once before comparison. For example, `Collect &amp; compare.`
+in WebVTT matches `Collect & compare.` in SRT. Generated WebVTT escapes
+ampersands and angle brackets so literal text stays readable.
 
 ## Inspect the delivery
 
@@ -165,7 +169,10 @@ cuts with source offsets, chapters and caption times. A cut with selected
 audio requires a report that expects audio. The lesson check compares the
 bundle, agenda bytes, segment, credits and rights and verifies the pack's
 files and movie profile. Supply `--lesson` and `--agenda` together. This
-pair also works alone for a pack identity check.
+pair also works alone for a pack identity check. Rendering checks every
+supplied pack, including a credited lesson in a Program-only edit.
+If a native probe fails, the diagnostic names the stage and exit status.
+Inspect the original file locally for detailed media-tool diagnostics.
 
 When the render used an external subtitle file, pass the original
 `--captions host.vtt` or SRT alongside `--recipe`. The final

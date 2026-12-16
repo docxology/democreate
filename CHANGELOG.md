@@ -120,6 +120,9 @@ resolves to archived 0.6.2, not this candidate.
   registration and task synchronization remain explicitly unverified.
 
 ### Fixed
+- Keep private paths and native probe diagnostics out of edit verification
+  errors. Check every supplied lesson movie during rendering and compare
+  WebVTT character references with the corresponding plain SRT text.
 - Preserve QuickTime chapter titles in edited MP4s while dropping source
   metadata. Use a millisecond movie clock to preserve long chapter spans.
   Verification checks the text track, titles and start times.

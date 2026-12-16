@@ -60,22 +60,23 @@ def _run(binary: str, *args: str, stage: str, timeout: int = 1800) -> bytes:  # 
     except subprocess.TimeoutExpired as exc:
         raise RenderError(f"{stage} exceeded {timeout} seconds") from exc
     if result.returncode:
-        error = result.stderr.decode("utf-8", errors="replace").strip()[-1800:]
-        raise RenderError(f"{stage} failed (exit {result.returncode}): {error}")
+        # Native diagnostics echo resolved file paths and container metadata.
+        raise RenderError(f"{stage} failed (exit {result.returncode})")
     return result.stdout
 
 
 def _probe(
     path: Path, formats: str = _VIDEO_FORMATS, *,
     chapters: list[dict[str, Any]] | None = None,
+    stage: str = "media probe",
 ) -> _Input:  # pragma: no cover - native
     if not path.is_file():
-        raise RenderError(f"missing media: {path}")
+        raise RenderError(f"{stage} failed (missing media)")
     data = json.loads(_run(
         "ffprobe", "-protocol_whitelist", "file", "-format_whitelist", formats,
         "-show_streams", "-show_format", *(["-show_chapters"] if chapters is not None else []),
         "-of", "json", str(path.resolve()),
-        stage="media probe", timeout=60,
+        stage=stage, timeout=60,
     ))
     container = data.get("format", {})
     try:
@@ -374,7 +375,7 @@ def _assemble(
 def _quality(
     video: Path, frames: int, *, expect_audio: bool, chapters: list[dict[str, Any]],
 ) -> dict[str, Any]:  # pragma: no cover - native
-    media = _probe(video, chapters=chapters)
+    media = _probe(video, chapters=chapters, stage="master probe")
     if not _profile(media) or int(media.video.get("nb_frames", 0)) != frames:
         raise RenderError("master must contain the exact 1080p30 H.264 frames and faststart stereo AAC")
     duration = frames / _FPS

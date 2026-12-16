@@ -245,3 +245,6 @@ tasks:
     lesson identity and caption timeline. A fresh synthetic render checked
     input hashes and rejected a byte change to an otherwise identical recipe.
     No source-byte claim was made for the historical delivery.
+    Follow-up on 2026-12-15 exercised malformed media in the lesson and
+    master probes, rejection of an invalid credited pack in a Program-only
+    edit, WebVTT entity round trips and older literal caption deliveries.

@@ -140,6 +140,28 @@ def test_lesson_pack_binds_agenda_and_retimes_captions(tmp_path: Path) -> None:
         _load_lesson(pack, agenda)
 
 
+def test_lesson_vtt_entities_round_trip_once_as_plain_text(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import _load_lesson, _read_captions, _subtitles
+
+    agenda = _json(tmp_path / "demo.json", {"segments": [{}, {}]})
+    pack = tmp_path / "demo"
+    manifest = _pack(pack, agenda)
+    data = json.loads(manifest.read_bytes())
+    text = "Collect & compare. <b>Literal</b> &amp; AT&T"
+    encoded = "Collect &amp; compare. &lt;b&gt;Literal&lt;/b&gt; &amp;amp; AT&amp;T"
+    for name, caption in (("captions.vtt", encoded), ("captions.srt", text)):
+        path = pack / name
+        _write(path, path.read_text().replace("An instrument.", caption))
+        data["sha256"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    _json(manifest, data)
+    cues = _load_lesson(pack, agenda).captions
+    assert cues[0].text == text
+    assert text in _subtitles(cues, vtt=False)
+    emitted = _subtitles(cues, vtt=True)
+    assert encoded in emitted and "<b>" not in emitted
+    assert tuple(_read_captions(_write(tmp_path / "again.vtt", emitted))) == cues
+
+
 def test_graphics_and_file_structure(tmp_path: Path) -> None:
     from PIL import Image
 
@@ -289,6 +311,57 @@ def test_verify_rejects_incomplete_inputs_before_media_work(tmp_path: Path) -> N
             verify_edit(tmp_path, **{name: tmp_path / "absent"})
 
 
+@pytest.mark.backend
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="native media tools absent",
+)
+def test_verification_redacts_native_failures_for_resealed_inputs(tmp_path: Path) -> None:
+    from PIL import Image
+    from typer.testing import CliRunner
+
+    from democreate.cli import app
+
+    root = tmp_path / "private-studio-fixture"
+    output = root / "delivery"
+    output.mkdir(parents=True)
+    agenda = _json(root / "demo.json", {"segments": [{}, {}]})
+    pack = root / "demo"
+    manifest = json.loads(_pack(pack, agenda).read_bytes())
+    (output / "video.mp4").write_bytes(b"broken")
+    Image.new("RGB", (1920, 1080), "white").save(output / "poster.jpg")
+    _write(output / "captions.vtt", "WEBVTT\n\n")
+    _write(output / "captions.srt", "")
+    _write(output / "transcript.txt", "")
+    _json(output / "report.json", dict(
+        version=1, frames=30, duration_ms=1000, expects_audio=False, captions=0, chapters=[],
+        lesson={k: manifest[k] for k in ("bundle", "segment", "agenda_sha256", "credits", "rights")},
+        sha256={f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in output.iterdir()},
+    ))
+    args = ["--lesson", str(pack), "--agenda", str(agenda)]
+    runner = CliRunner()
+    for stage, options in (("master", []), ("lesson", args)):
+        result = runner.invoke(app, ["edit", "verify", str(output), *options])
+        assert result.exit_code == 1
+        assert result.output.strip().startswith(f"{stage} probe failed (exit ")
+        assert result.output.strip().endswith(")")
+        assert "private-studio-fixture" not in result.output
+        assert ".mp4" not in result.output
+
+    # A Program-only render must reject the same unusable supplied pack.
+    program = tmp_path / "program.mp4"
+    _motion(program, tone=320)
+    recipe = _recipe(
+        root / "program.json", {"source": "program", "start_ms": 0, "end_ms": 300},
+    )
+    target = root / "new"
+    result = runner.invoke(app, [
+        "edit", "render", str(recipe), "--output", str(target), "--program", str(program), *args,
+    ])
+    assert result.exit_code == 1 and "lesson probe failed" in result.output
+    assert not target.exists()
+
+
 def test_semantic_comparison_reconstructs_cuts_and_rejects_stale_reports(tmp_path: Path) -> None:
     from democreate.export.edit import _verify_inputs
 
@@ -337,18 +410,34 @@ def test_verify_external_captions_and_legacy_timeline(tmp_path: Path) -> None:
     recipe = _recipe(
         tmp_path / "input.json", {"source": "desk", "start_ms": 0, "end_ms": 300},
     )
-    captions = _write(tmp_path / "host.vtt", "WEBVTT\n\n00:00:00.050 --> 00:00:00.200\nHello\n")
+    captions = _write(
+        tmp_path / "host.vtt",
+        "WEBVTT\n\n00:00:00.050 --> 00:00:00.200\nCollect &amp; compare.\n",
+    )
     report = render_edit(recipe, output, desk=desk, captions=captions, preset="ultrafast")
     checked = verify_edit(output, recipe=recipe, captions=captions)
     assert checked["provenance"]["captions"] == "timeline_and_sha256"
     assert verify_edit(output, recipe=recipe)["provenance"]["captions"] == "sidecars_only"
-    captions.write_text(captions.read_text().replace("Hello", "Changed"))
+    assert "Collect &amp; compare." in (output / "captions.vtt").read_text()
+    assert "Collect & compare." in (output / "captions.srt").read_text()
+    assert (output / "transcript.txt").read_text() == "Collect & compare.\n\n"
+    original = captions.read_bytes()
+    captions.write_text(captions.read_text().replace("Collect", "Changed"))
     with pytest.raises(RenderError, match="SHA-256 mismatch: captions"):
         verify_edit(output, recipe=recipe, captions=captions)
     del report["input_sha256"]
     _json(output / "report.json", report)
     with pytest.raises(RenderError, match="captions differ"):
         verify_edit(output, recipe=recipe, captions=captions)
+    # Pre-digest deliveries copied the literal VTT payload into SRT and transcript.
+    captions.write_bytes(original)
+    for name in ("captions.srt", "transcript.txt"):
+        path = output / name
+        _write(path, path.read_text().replace("&", "&amp;"))
+        report["sha256"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    _json(output / "report.json", report)
+    assert verify_edit(output)["decode"] == "passed"
+    assert verify_edit(output, recipe=recipe, captions=captions)["provenance"]["captions"] == "timeline"
 
 
 def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:

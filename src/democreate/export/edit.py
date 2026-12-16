@@ -90,7 +90,7 @@ def _lesson_identity(pack: _Lesson) -> dict[str, Any]:
 
 
 def _lesson_media(pack: _Lesson, edit: _Edit | None) -> _Input:
-    media = _probe(pack.path)
+    media = _probe(pack.path, stage="lesson probe")
     if not _profile(media) or abs(media.length(media.video) * 1000 - pack.duration) > 40:
         raise ValueError("lesson.mp4 profile or duration differs from the pack contract")
     if edit is not None:
@@ -167,9 +167,7 @@ def render_edit(
         edit = _load_edit(recipe)
         pack = _load_lesson(lesson, agenda) if lesson is not None and agenda is not None else None
         cues, chapters = _resolve(edit, pack, captions)
-        source_paths: dict[Source, Path | None] = {
-            "desk": desk, "program": program, "lesson": pack.path if pack else None,
-        }
+        source_paths: dict[Source, Path | None] = {"desk": desk, "program": program}
         wanted: set[Source] = set()
         for cut in edit.clips:
             wanted.add(cut.source)
@@ -177,12 +175,17 @@ def render_edit(
                 wanted.add(cut.audio)
             if cut.inset:
                 wanted.add("program")
-        inputs = {}
+        inputs: dict[Source, _Input] = {}
+        if pack is not None:
+            # A Program-only edit may still credit a supplied pack.
+            inputs["lesson"] = _lesson_media(pack, edit)
         for name in sorted(wanted):
+            if name in inputs:
+                continue
             source_path = source_paths[name]
             if source_path is None:
                 raise ValueError(f"edit requires --{name} media")
-            inputs[name] = _lesson_media(pack, edit) if name == "lesson" and pack else _probe(source_path)
+            inputs[name] = _probe(source_path)
         voice = _probe(narration, "wav") if narration is not None else None
         if voice and (not voice.audio or voice.duration * 1000 + edit.narration_delay > edit.duration + 34):
             raise ValueError("narration WAV exceeds the edit or contains no audio stream")
@@ -241,6 +244,11 @@ def _verify_assets(
     expected = _integer(report.get("captions"), "caption count", 0, 20_000)
     vtt = _ordered(_read_captions(output / "captions.vtt"), duration)
     srt = _ordered(_read_captions(output / "captions.srt"), duration)
+    decoded_vtt = vtt
+    if vtt != srt and "input_sha256" not in report:
+        # Older edits copied literal text to both files. Keep that interpretation
+        # only when the complete literal track agrees with the SRT and transcript.
+        vtt = _ordered(_read_captions(output / "captions.vtt", literal_vtt=True), duration)
     transcript = "".join(f"{cue.text}\n\n" for cue in vtt)
     if len(vtt) != expected or vtt != srt or transcript != (output / "transcript.txt").read_text(encoding="utf-8"):
         raise ValueError("delivery captions and transcript differ")
@@ -248,7 +256,7 @@ def _verify_assets(
         # Historical reports cannot tell us which host cues came from an
         # external caption file. Still require every remapped lesson cue.
         matches = set(cues).issubset(vtt) if partial else cues == vtt
-        if not matches:
+        if not matches and cues != decoded_vtt:
             raise ValueError("delivery captions differ from the edit timeline")
     with Image.open(output / "poster.jpg") as poster:
         if poster.format != "JPEG" or poster.size != (1920, 1080):
