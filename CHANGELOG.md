@@ -24,6 +24,9 @@ resolves to archived 0.6.2, not this candidate.
   Program captures and validated FourCast lesson packs via `democreate edit`.
 - Edit moving cutaways, Program insets, chapter cards and cursor/callout
   emphasis, with narration ducking, retimed captions and verified H.264 masters.
+- Find both SynthOBS edits and 15 companion films in the
+  [FourCast gallery](docs/fourcast-gallery.md). The [editing guide](docs/fourcast.md)
+  pairs each lesson with its agenda and explains how to use the production files.
 
 ### Compatibility
 
