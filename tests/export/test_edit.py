@@ -438,6 +438,18 @@ def test_verify_external_captions_and_legacy_timeline(tmp_path: Path) -> None:
     _json(output / "report.json", report)
     assert verify_edit(output)["decode"] == "passed"
     assert verify_edit(output, recipe=recipe, captions=captions)["provenance"]["captions"] == "timeline"
+    # A literal entity in an older delivery may decode to a forbidden code point.
+    for name in ("captions.vtt", "captions.srt", "transcript.txt"):
+        path = output / name
+        _write(path, path.read_text().replace("Collect &amp; compare.", "A&nbsp;B"))
+        report["sha256"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    _json(output / "report.json", report)
+    assert verify_edit(output)["decode"] == "passed"
+    transcript = _write(output / "transcript.txt", "A B\n\n")
+    report["sha256"][transcript.name] = hashlib.sha256(transcript.read_bytes()).hexdigest()
+    _json(output / "report.json", report)
+    with pytest.raises(RenderError, match="captions and transcript differ"):
+        verify_edit(output)
 
 
 def test_concat_boundaries_use_one_absolute_clock(tmp_path: Path) -> None:
