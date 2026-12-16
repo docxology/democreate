@@ -356,7 +356,10 @@ def _assemble(
         "-map_metadata:g", "-1", "-map_metadata:s", "-1", "-map_chapters", str(number),
         "-metadata", f"title={edit.title}", "-c:v", "copy",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-        "-t", f"{edit.frames / _FPS:.9f}", "-movflags", "+faststart",
+        # Keep the movie clock in chapter milliseconds. FFmpeg 9.1 can
+        # otherwise select 18 MHz and overflow long QuickTime chapter spans.
+        "-movie_timescale", "1000", "-t", f"{edit.frames / _FPS:.9f}",
+        "-movflags", "+faststart",
         str(destination / "video.mp4"), stage="master assembly",
     )
     # Use the frame containing the requested instant, including the final frame.

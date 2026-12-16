@@ -299,6 +299,40 @@ def test_titled_quicktime_chapters_match_the_report(tmp_path: Path) -> None:
     not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
     reason="native media tools absent",
 )
+def test_chapter_clock_survives_long_captioned_edits(tmp_path: Path) -> None:
+    from democreate.export._edit_recipe import _load_edit
+    from democreate.export._edit_render import _assemble
+
+    # Exercise the muxer cheaply with one small frame per second. A 90 kHz
+    # video track plus timed text can select an 18 MHz movie clock on FFmpeg 9.1.
+    edit = _load_edit(_recipe(
+        tmp_path / "cuts.json", {"source": "desk", "start_ms": 0, "end_ms": 420_000},
+    ))
+    _ffmpeg(
+        "-f", "lavfi", "-i", "color=s=32x32:r=1:d=420", "-video_track_timescale",
+        "90000", "-c:v", "libx264", "-threads", "1", str(tmp_path / "cut-0000.mp4"),
+    )
+    with wave.open(str(tmp_path / "cut-0000.wav"), "wb") as wav:
+        wav.setparams((2, 2, 48_000, 0, "NONE", "NONE"))
+        wav.writeframes(bytes(48_000 * 4))
+    _write(tmp_path / "captions.srt", "1\n00:00:00,100 --> 00:00:00,700\nWords.\n")
+    markers = {0: "Opening", 60_000: "Rehearsal", 185_000: "Deploy", 300_000: "Lesson"}
+    _assemble(tmp_path, tmp_path, edit, markers, None, True)
+    actual = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_chapters", "-of", "json",
+        str(tmp_path / "video.mp4"),
+    ], timeout=30))
+    assert [
+        (round(float(c["start_time"]) * 1000), c["tags"]["title"])
+        for c in actual["chapters"]
+    ] == list(markers.items())
+
+
+@pytest.mark.backend
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
+    reason="native media tools absent",
+)
 def test_narration_keeps_the_last_partial_block_across_cuts(tmp_path: Path) -> None:
     import struct
 
