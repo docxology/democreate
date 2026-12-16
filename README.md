@@ -31,6 +31,7 @@ system speech, local models, capture, and video.
 
 | Goal | Start here |
 |---|---|
+| Edit synchronized Desk, Program and lesson captures | [FourCast workflow](docs/fourcast.md), [show gallery](docs/fourcast-gallery.md) |
 | Tour a repository or summarize a folder of projects | [CLI: tour and portfolio](docs/cli.md#tour), [recipes](docs/recipes.md) |
 | Turn PDF text, supplied figures and code into a paper demo | [Paper ingestion and its heuristic limits](docs/paper.md) |
 | Narrate and subtitle in different languages | [Localization](docs/translation.md) |

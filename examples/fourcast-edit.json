@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "title": "FourCast in Action · SynthOBS",
+  "offsets_ms": {
+    "desk": 0,
+    "program": 0
+  },
+  "narration_delay_ms": 0,
+  "poster_ms": 2600,
+  "clips": [
+    {
+      "source": "desk",
+      "start_ms": 0,
+      "end_ms": 8000,
+      "audio": "program",
+      "inset": "program",
+      "chapter": "Set up the show",
+      "emphasis": {
+        "x": 475,
+        "y": 560,
+        "zoom": 125,
+        "cursor": true,
+        "callout": "Confirm the Program view",
+        "start_ms": 2000,
+        "end_ms": 5500
+      }
+    },
+    {
+      "source": "program",
+      "start_ms": 12000,
+      "end_ms": 20000,
+      "chapter": "Watch the handoff"
+    },
+    {
+      "source": "lesson",
+      "start_ms": 0,
+      "end_ms": 12000,
+      "chapter": "Solar wind lesson"
+    },
+    {
+      "source": "desk",
+      "start_ms": 34000,
+      "end_ms": 42000,
+      "audio": "program",
+      "inset": "program",
+      "chapter": "Return to the rundown"
+    }
+  ]
+}

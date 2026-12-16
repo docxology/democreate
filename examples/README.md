@@ -69,3 +69,11 @@ or measurements. `democreate score-sync examples/sync_annotations_missing.json`
 returns diagnostic JSON and exits **1**, with undefined medians rather than fake
 zero errors. It is neither a Demo nor an empirical corpus. See
 [annotation scoring](../docs/evaluation.md) for identities, nulls and eligibility.
+
+## Moving FourCast demos
+
+Use [the FourCast editing guide](../docs/fourcast.md) with
+[`fourcast-browser.json`](fourcast-browser.json),
+[`fourcast-edit.json`](fourcast-edit.json) and
+[`fourcast-full.json`](fourcast-full.json). The JSON templates use local media
+paths supplied through the CLI. The browser example opens a public test page.

@@ -1,0 +1,111 @@
+# Record and edit a FourCast demo
+
+Use `democreate edit` for moving Desk, Program and lesson footage. The commands
+take local source files and publish each verified delivery in a new directory.
+The [FourCast gallery](fourcast-gallery.md) lists the 16 show recipes and planned
+release destinations.
+
+## Record a browser viewport
+
+Install the optional `browser` extra and its Chromium recording binaries.
+
+```sh
+uv sync --extra browser
+uv run playwright install chromium
+uv run democreate edit record examples/fourcast-browser.json --output output/viewport
+```
+
+The [browser recipe](../examples/fourcast-browser.json) is version-1 JSON. The
+first step must be `navigate`. Give each step an `action` and the fields below.
+
+| Action | Fields |
+| --- | --- |
+| `navigate` | `url`, an HTTP(S) URL or local file URI |
+| `click` | `selector` |
+| `click_xy` | `x`, `y` in viewport pixels |
+| `fill` | `selector`, `value` |
+| `scroll` | `dx`, `dy` in pixels |
+| `wait` | `ms` |
+| `assert_visible` | `selector` |
+| `assert_text` | `selector`, `text` for visible exact normalized text |
+
+Set `viewport.width` and `viewport.height` (default 1280 × 720),
+`timeout_ms` per action (default 5,000), and `tail_ms` (default 750).
+The fresh output directory contains a continuous, silent `viewport.webm` and
+an `events.json` with monotonic start and end times from page readiness.
+These timings are approximate relative to the first encoded frame. Events
+contain step number, action, status and coordinate-click positions. Use
+public-safe URLs, page states and inputs because the WebM records pixels.
+The recorder leaves URLs, selectors, assertion strings and field values out
+of event output and step errors. [Playwright recording reference](https://playwright.dev/python/docs/videos)
+
+## Compose the edited cut
+
+Install native FFmpeg with FFprobe, libx264 and AAC on PATH. Choose matching
+physical events in the Desk and Program recordings to set the time offsets.
+Use the same capture clock throughout the edit and check that both tracks
+remain aligned near the end.
+
+```sh
+uv run democreate edit render examples/fourcast-edit.json \
+  --desk /capture/desk.mkv --program /capture/program.mkv \
+  --lesson /packs/synthobs --agenda /public/examples/synthobs.json \
+  --narration /audio/narration.wav --output output/synthobs
+uv run democreate edit verify output/synthobs
+```
+
+The [short recipe template](../examples/fourcast-edit.json) demonstrates Desk
+with inset Program, a Program cutaway, a lesson excerpt, and a return to Desk.
+Its sample range is 36 seconds. Replace the intervals to reach the planned
+6–8 minutes. For the uninterrupted 18-minute master, use the
+[full-show template](../examples/fourcast-full.json) with `--program`. Use
+one recipe and output directory for each of the 15 companion shows.
+
+| Recipe field | Meaning |
+| --- | --- |
+| `version`, `title`, `clips` | Version 1, delivery title and ordered cut list |
+| `offsets_ms.desk`, `offsets_ms.program` | Signed milliseconds to **add** to shared time to find the matching frame in that file |
+| `narration_delay_ms` | Delay WAV start on the output timeline. Default 0 |
+| `poster_ms` | Output time of the JPEG still. Defaults to up to 1,000 ms |
+| `captions` | Output-timeline `{start_ms, end_ms, text}` cues. Alternatively pass `--captions cues.vtt` or `--captions cues.srt` |
+
+Each clip requires `source` (`desk`, `program`, or `lesson`), `start_ms`
+(inclusive) and `end_ms` (exclusive). Desk and Program use the shared
+capture clock. Lesson ranges start at zero in the pack movie. Each source
+cut is at least 34 ms. The cumulative output cut boundaries are rounded
+to the nearest 30 fps frame, and the exact boundaries appear in the report.
+
+- Use `inset: "program"` for an upper-right Program video over Desk or lesson.
+  Use `capture_start_ms` to place the inset or live audio against a lesson cut.
+- Set `audio` to `desk`, `program`, `lesson` or `mute`. Desk defaults to mute.
+  Program and lesson default to their own audio. Lesson audio follows a
+  lesson picture. An explicit audio selection requires that track to exist.
+  The narration WAV is mixed after editing and its signal ducks the selected bed.
+- Set `chapter` for an MP4 chapter and a noir title card over the opening
+  picture. `card_ms` defaults to 1,200 ms and zero hides the card.
+- Use `emphasis` with `x` and `y` in 0–1000 coordinates on the fitted main
+  picture. `zoom` is 100–250 percent across the cut. The pointer ring
+  defaults on. Set `cursor: false` to hide the ring. The ring and optional
+  `callout` show between clip-relative `start_ms` and `end_ms`.
+
+Lesson packs match the original public agenda bytes and carry a manifest,
+movie, JPEG, VTT, SRT and transcript. DemoCreate checks the slug, expected
+segment and asset digests, and checks the lesson movie's encode profile.
+Lesson chapter markers are remapped into selected ranges. Lesson captions
+follow audible lesson audio. Output cues must be ordered and disjoint,
+including remapped lesson cues. Supply authored output-time captions for the
+rest of the film. The captions and transcript carry the supplied text.
+
+## Inspect the delivery
+
+`video.mp4` is faststart 1920 × 1080 H.264 at 30 fps with yuv420p and 48 kHz
+stereo AAC. It contains the supplied chapters and a selectable caption track
+when cues are present. The output includes `poster.jpg`, `captions.vtt`,
+`captions.srt`, `transcript.txt` and `report.json`. Verification checks
+asset digests, caption/transcript agreement, poster geometry, video frame
+count, stream duration, strict media decode, sampled picture variance and
+audio energy when a track is selected. Check the beginning and end of the
+show in a player and sample edit points for alignment, caption legibility
+and mix balance. The report measures encoded content and does not measure
+acoustic onset accuracy or subjective intelligibility.
+[FFmpeg filters reference](https://ffmpeg.org/ffmpeg-filters.html)

@@ -17,6 +17,14 @@ release/manuscript readiness is not established.
 No release date or new version archive DOI is asserted. The concept DOI currently
 resolves to archived 0.6.2, not this candidate.
 
+### Added
+
+- Record continuous Playwright viewport video with timestamped interaction
+  assertions and redacted event receipts. Compose synchronized Desk and
+  Program captures and validated FourCast lesson packs via `democreate edit`.
+- Edit moving cutaways, Program insets, chapter cards and cursor/callout
+  emphasis, with narration ducking, retimed captions and verified H.264 masters.
+
 ### Compatibility
 
 - Schema 1.1 intentionally rejects schema 1.0 (no shim). Optional measured

@@ -108,3 +108,10 @@ All other functions need nothing beyond the core install.
 `chapters`, `metadata`, `overlay`, `poster`, `stego`, `verify`) — real computation
 on real temp files, no mocks. Guarded backends are covered by asserting the
 `BackendUnavailableError` path.
+
+### `edit.py` — moving-picture composition
+
+`render_edit` assembles synchronized local captures and checked FourCast
+lesson media into a new verified delivery. `verify_edit` rechecks the encoded
+master and sidecars. See the [moving-picture workflow](../../../docs/fourcast.md)
+for the edit-list and release-media contracts.

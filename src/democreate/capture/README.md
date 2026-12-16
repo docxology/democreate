@@ -96,3 +96,9 @@ optional package/binary is available; absence is skipped. Run:
 ```
 .venv/bin/python -m pytest tests/capture/test_*.py -q
 ```
+
+### `recording.py` — continuous viewport recording
+
+`record_viewport` runs a Playwright recipe with interaction assertions and
+writes continuous viewport video and redacted timing evidence. See
+[the recording guide](../../../docs/fourcast.md#record-a-browser-viewport).
