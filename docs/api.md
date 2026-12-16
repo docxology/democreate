@@ -1,6 +1,6 @@
 # API reference
 
-> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `0.8.0`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
+> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `0.0.0.dev0`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
 
 This reference lists the public classes and functions of each documented module with the one-line summary of their docstring. For prose and examples, see the topic docs linked from [README.md](README.md); for the full contracts, read the source and its tests.
 
@@ -33,6 +33,7 @@ This reference lists the public classes and functions of each documented module 
 - [`democreate.capture.screen`](#democreatecapturescreen)
 - [`democreate.capture.browser`](#democreatecapturebrowser)
 - [`democreate.capture.replay`](#democreatecapturereplay)
+- [`democreate.capture.recording`](#democreatecapturerecording)
 - [`democreate.capture.terminal`](#democreatecaptureterminal)
 - [`democreate.animation.waveform`](#democreateanimationwaveform)
 - [`democreate.animation.diagram`](#democreateanimationdiagram)
@@ -48,6 +49,7 @@ This reference lists the public classes and functions of each documented module 
 - [`democreate.paper.script`](#democreatepaperscript)
 - [`democreate.paper.pdf`](#democreatepaperpdf)
 - [`democreate.export.video`](#democreateexportvideo)
+- [`democreate.export.edit`](#democreateexportedit)
 - [`democreate.export.verify`](#democreateexportverify)
 - [`democreate.export.chapters`](#democreateexportchapters)
 - [`democreate.export.poster`](#democreateexportposter)
@@ -614,6 +616,14 @@ Input record/replay — a pure event model with guarded real backends.
 - **`record_session(duration_s: 'float' = 5.0, *, out_path: 'Path | str | None' = None) -> 'EventLog'`** — Record a live mouse/keyboard session (extra: ``replay``).
 - **`replay_session(log: 'EventLog', *, speed: 'float' = 1.0) -> 'None'`** — Replay a recorded session onto the live desktop (extra: ``replay``).
 
+## `democreate.capture.recording`
+
+Record one Playwright viewport and a data-minimized interaction timeline.
+
+### Functions
+
+- **`record_viewport(recipe: 'Path', output: 'Path') -> 'dict[str, Any]'`** — Record a continuous viewport WebM and a redacted step timeline.
+
 ## `democreate.capture.terminal`
 
 Terminal recordings in asciinema asciicast v2 format (pure Python).
@@ -815,6 +825,15 @@ Video and GIF export.
 - **`export_video(frame_paths: 'list[Path]', audio_path: 'Path | None', out_path: 'Path', *, fps: 'int' = 30) -> 'Path'`** — Encode frames (+ optional audio) into an MP4.
 - **`ffmpeg_available() -> 'bool'`** — Return ``True`` if the ``ffmpeg`` binary is on ``PATH``.
 - **`frames_to_gif(frame_paths: 'list[Path]', out_path: 'Path', *, fps: 'int' = 10) -> 'Path'`** — Assemble an animated GIF from still frames using Pillow.
+
+## `democreate.export.edit`
+
+Compose and verify synchronized public demo footage.
+
+### Functions
+
+- **`render_edit(recipe: 'Path', output: 'Path', *, desk: 'Path | None' = None, program: 'Path | None' = None, lesson: 'Path | None' = None, agenda: 'Path | None' = None, narration: 'Path | None' = None, captions: 'Path | None' = None, preset: 'str' = 'veryfast') -> 'dict[str, Any]'`** — Render a v1 edit recipe into a new verified MP4 and sidecar directory.
+- **`verify_edit(output: 'Path') -> 'dict[str, Any]'`** — Recheck an edit delivery's SHA-256 hashes, sidecars and encoded media.
 
 ## `democreate.export.verify`
 
