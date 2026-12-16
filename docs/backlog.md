@@ -7,6 +7,9 @@ automatically update these files.
 
 ## Minor
 
+- [x] 2026-12-15 — Corrected grouped FourCast film downloads and replaced
+      per-show kits with the lesson and production archives in
+      [the gallery](fourcast-gallery.md) and [editing guide](fourcast.md).
 - [ ] Reconcile `CITATION.cff` and `codemeta.json` prior-art references with their verified sources and remove the withdrawn VSpeak attribution. [#9](https://github.com/docxology/democreate/issues/9)
 - [x] `docs/README.md` stated "(744 collected, ≥90% coverage)" as a bare number.
       Fixed 2026-08-31: the line now points to the command

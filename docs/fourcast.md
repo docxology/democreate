@@ -1,9 +1,25 @@
 # Record and edit a FourCast demo
 
-Use `democreate edit` for moving Desk, Program and lesson footage. The commands
-take local source files and publish each verified delivery in a new directory.
-The [FourCast gallery](fourcast-gallery.md) lists the 16 shows and planned
-release destinations.
+Use `democreate edit` to combine a recording of the operator's Desk, the
+audience's Program feed and a lesson video. The commands read local files
+and write each verified delivery to a new directory.
+
+Start with the [FourCast gallery](https://github.com/docxology/fourcast/blob/main/docs/in-action.md)
+to see the cue, cut and return in context. The
+[film list](fourcast-gallery.md) pairs each download with its lesson key.
+The [release index](https://github.com/docxology/fourcast/releases/tag/demos-2026.1)
+links the film groups and checksums.
+
+## Choose your inputs
+
+1. Extract the [lesson library](https://github.com/docxology/fourcast/releases/download/demos-2026.1/fourcast-lessons.zip).
+   Use the matching agenda and lesson folder together. DemoCreate checks the
+   exact agenda bytes, so keep the original when adapting a show.
+2. Extract the [production files](https://github.com/docxology/fourcast/releases/download/demos-2026.1/fourcast-production.zip)
+   to inspect the cut lists, narration, subtitles, timing and credits.
+3. Supply your own Desk and Program recordings. The browser recorder below
+   captures the Desk only. Record the Program feed separately, including
+   the audio you want to keep.
 
 ## Record a browser viewport
 
@@ -49,20 +65,26 @@ physical events in finalized Desk and Program recordings to set the time offsets
 Use the same capture clock throughout the edit and check that both tracks
 remain aligned near the end.
 
+Run from the DemoCreate checkout. Replace `/capture` and `/audio` with your
+local paths and `/packs` with the directory containing the extracted
+`agendas` and `lessons` folders.
+
 ```sh
 uv run democreate edit render examples/fourcast-edit.json \
   --desk /capture/desk.mkv --program /capture/program.mkv \
-  --lesson /packs/synthobs --agenda /public/examples/synthobs.json \
+  --lesson /packs/lessons/synthobs --agenda /packs/agendas/synthobs.json \
   --narration /audio/narration.wav --output output/synthobs
 uv run democreate edit verify output/synthobs
 ```
 
 The [short recipe template](../examples/fourcast-edit.json) demonstrates Desk
 with inset Program, a Program cutaway, a lesson excerpt, and a return to Desk.
-Its sample range is 36 seconds. Replace the intervals to reach the planned
-6–8 minutes. For the uninterrupted 18-minute master, use the
-[full-show template](../examples/fourcast-full.json) with `--program`. Use
-one recipe and output directory for each of the 15 companion shows.
+Its 36-second timeline is a starting point. Compare it with the seven-minute
+SynthOBS edit in the production files. The
+[full-show template](../examples/fourcast-full.json) takes 18 minutes of
+continuous Program footage with `--program`. Both SynthOBS edits replace the
+first 30 seconds of the lesson with the corrected chart and narration.
+Use a separate recipe and output directory for each 75-second companion.
 
 | Recipe field | Meaning |
 | --- | --- |
