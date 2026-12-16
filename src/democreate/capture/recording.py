@@ -227,7 +227,7 @@ async def _record(recipe: _Recipe, directory: Path) -> dict[str, Any]:  # pragma
                 await context.close()
             if video is None:
                 raise CaptureError("browser did not produce a viewport recording")
-            raw_video = await video.path()
+            raw_video = Path(await video.path())
     except Error as exc:
         message = str(exc).lower()
         if "executable doesn't exist" in message or "playwright install" in message:
@@ -281,6 +281,7 @@ def record_viewport(recipe: Path, output: Path) -> dict[str, Any]:
             directory = Path(tmp)
             stage = directory / "out"
             stage.mkdir()
+            # The async transport avoids the sync API's native greenlet stack.
             timeline = asyncio.run(_record(instructions, directory))
             (stage / "events.json").write_text(
                 json.dumps(timeline, indent=2) + "\n", encoding="utf-8"
