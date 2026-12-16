@@ -17,13 +17,14 @@ links the film groups and checksums.
    exact agenda bytes, so keep the original when adapting a show.
 2. Extract the [production files](https://github.com/docxology/fourcast/releases/download/demos-2026.1/fourcast-production.zip)
    to inspect the cut lists, narration, subtitles, timing and credits.
-3. Supply your own Desk and Program recordings. The browser recorder below
-   captures the Desk only. Record the Program feed separately, including
-   the audio you want to keep.
+3. Supply your own Desk and Program recordings. Use the browser recorder
+   below for the Desk. Record the Program feed separately, including the
+   audio you want to keep.
 
 ## Record a browser viewport
 
 Install the optional `browser` extra and its Chromium recording binaries.
+Run this smoke test to record the public page at `example.com`.
 
 ```sh
 uv sync --extra browser
@@ -31,8 +32,15 @@ uv run playwright install chromium
 uv run democreate edit record examples/fourcast-browser.json --output output/viewport
 ```
 
-The [browser recipe](../examples/fourcast-browser.json) is version-1 JSON. The
-first step must be `navigate`. Give each step an `action` and the fields below.
+For a rehearsal, copy the [browser recipe](../examples/fourcast-browser.json)
+to a local file. Replace the first URL with your FourCast Desk address and
+replace the sample heading checks and scroll with your own actions. Check
+that Preview shows the expected lesson before the cut, then verify the
+return scene. Run `democreate edit record` with your copy and a fresh output
+directory. Keep any local URLs or session details out of shared recipes.
+
+The recipe uses version-1 JSON. The first step must be `navigate`. Give
+each step an `action` and the fields below.
 
 | Action | Fields |
 | --- | --- |
@@ -79,8 +87,8 @@ uv run democreate edit verify output/synthobs
 
 The [short recipe template](../examples/fourcast-edit.json) demonstrates Desk
 with inset Program, a Program cutaway, a lesson excerpt, and a return to Desk.
-Its 36-second timeline is a starting point. Compare it with the seven-minute
-SynthOBS edit in the production files. The
+Its 36-second timeline is a starting point. Compare it with the cut list
+for the seven-minute SynthOBS edit in the production files. The
 [full-show template](../examples/fourcast-full.json) takes 18 minutes of
 continuous Program footage with `--program`. Both SynthOBS edits replace the
 first 30 seconds of the lesson with the corrected chart and narration.
