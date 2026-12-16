@@ -242,13 +242,19 @@ def _verify_assets(
         if file.is_symlink() or not file.is_file() or hashes[name] != _digest(file):
             raise ValueError(f"delivery SHA-256 mismatch: {name}")
     expected = _integer(report.get("captions"), "caption count", 0, 20_000)
-    vtt = _ordered(_read_captions(output / "captions.vtt"), duration)
     srt = _ordered(_read_captions(output / "captions.srt"), duration)
-    decoded_vtt = vtt
-    if vtt != srt and "input_sha256" not in report:
+    try:
+        decoded_vtt = _ordered(_read_captions(output / "captions.vtt"), duration)
+    except ValueError:
+        if "input_sha256" in report:
+            raise
+        decoded_vtt = None
+    if decoded_vtt is None or (decoded_vtt != srt and "input_sha256" not in report):
         # Older edits copied literal text to both files. Keep that interpretation
         # only when the complete literal track agrees with the SRT and transcript.
         vtt = _ordered(_read_captions(output / "captions.vtt", literal_vtt=True), duration)
+    else:
+        vtt = decoded_vtt
     transcript = "".join(f"{cue.text}\n\n" for cue in vtt)
     if len(vtt) != expected or vtt != srt or transcript != (output / "transcript.txt").read_text(encoding="utf-8"):
         raise ValueError("delivery captions and transcript differ")
