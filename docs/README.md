@@ -11,6 +11,7 @@ subsystem has an abstract backend or a core replacement for external tools.
 |---|---|
 | Install, author a starter and build an offline preview | [Quickstart](quickstart.md) |
 | Copy a bounded workflow: tour, paper, vertical cut, GIF, chapters | [Recipes](recipes.md) |
+| Tie picture cues to speech, embed credits or isolate audio | [Narrated edits](narrated-edits.md) |
 | Record a browser and edit synchronized captures | [FourCast workflow](fourcast.md), [show gallery](fourcast-gallery.md) |
 | Understand authored input, staged assets and scheduled output | [Architecture and determinism boundaries](architecture.md) |
 | Prepare paper text, figures and a codebase | [Paper workflow](paper.md) |

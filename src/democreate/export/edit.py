@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -10,9 +11,11 @@ from typing import Any
 from PIL import Image
 
 from ..errors import RenderError
+from ._edit_panel import _Panel, _plan_panels
 from ._edit_recipe import (
     _PACK_FILES,
     _SHA,
+    _TRACK_NAMES,
     Source,
     _Caption,
     _digest,
@@ -21,6 +24,7 @@ from ._edit_recipe import (
     _Lesson,
     _load_edit,
     _load_lesson,
+    _metadata,
     _object,
     _ordered,
     _read_captions,
@@ -122,8 +126,13 @@ def _resolve(
     return _timeline(edit, pack, authored)
 
 
-def _edit_fields(edit: _Edit, chapters: dict[int, str]) -> dict[str, Any]:
+def _edit_fields(
+    edit: _Edit, chapters: dict[int, str], panels: dict[int, _Panel],
+) -> dict[str, Any]:
     return {
+        **({"audio_tracks": list(_TRACK_NAMES)} if edit.stems else {}),
+        **({"metadata": edit.metadata} if edit.metadata else {}),
+        **({"panels": [asdict(panel) for panel in panels.values()]} if panels else {}),
         "title": edit.title, "duration_ms": edit.duration, "frames": edit.frames,
         "chapters": [{"start_ms": time, "title": title} for time, title in chapters.items()],
         "cuts": [
@@ -167,6 +176,9 @@ def render_edit(
         edit = _load_edit(recipe)
         pack = _load_lesson(lesson, agenda) if lesson is not None and agenda is not None else None
         cues, chapters = _resolve(edit, pack, captions)
+        panels = _plan_panels(edit, cues)
+        if edit.stems and narration is None:
+            raise ValueError("stems requires --narration")
         source_paths: dict[Source, Path | None] = {"desk": desk, "program": program}
         wanted: set[Source] = set()
         for cut in edit.clips:
@@ -196,7 +208,10 @@ def render_edit(
             stage = root / "delivery"
             stage.mkdir()
             for index, cut in enumerate(edit.clips):
-                _encode_cut(cut, edit.offsets, inputs, root, f"cut-{index:04}", preset)
+                _encode_cut(
+                    cut, edit.offsets, inputs, root, f"cut-{index:04}", preset,
+                    panels.get(cut.first_frame),
+                )
             (stage / "captions.vtt").write_text(_subtitles(cues, vtt=True), encoding="utf-8")
             (stage / "captions.srt").write_text(_subtitles(cues, vtt=False), encoding="utf-8")
             (stage / "transcript.txt").write_text(
@@ -204,7 +219,7 @@ def render_edit(
             )
             _assemble(root, stage, edit, chapters, voice, bool(cues))
             report = {
-                "version": 1, **_edit_fields(edit, chapters), "expects_audio": expect_audio,
+                "version": 1, **_edit_fields(edit, chapters, panels), "expects_audio": expect_audio,
                 "captions": len(cues),
                 "lesson": _lesson_identity(pack) if pack else None,
                 "input_sha256": _input_hashes(recipe, pack, captions),
@@ -275,7 +290,17 @@ def _verify_assets(
         chapter = _object(item, "start_ms title")
         _integer(chapter["start_ms"], "chapter start_ms", 0, duration - 1)
         _text(chapter["title"], "chapter title", 500)
-    return _quality(output / "video.mp4", frames, expect_audio=audio, chapters=chapters)
+    tags = _metadata(report.get("metadata", {}))
+    if tags:
+        tags["title"] = _text(report.get("title"), "title")
+    stems = "audio_tracks" in report
+    if stems:
+        _agree(report, "audio_tracks", list(_TRACK_NAMES))
+        _agree(report, "expects_audio", True)
+    return _quality(
+        output / "video.mp4", frames, expect_audio=audio, chapters=chapters,
+        tags=tags, stems=stems,
+    )
 
 
 def _agree(report: dict[str, Any], field: str, expected: Any) -> None:
@@ -310,7 +335,12 @@ def _verify_inputs(
     partial = False
     if edit is not None:
         cues, chapters = _resolve(edit, pack, captions)
-        for key, value in _edit_fields(edit, chapters).items():
+        panels = _plan_panels(edit, cues)
+        fields = _edit_fields(edit, chapters, panels)
+        for key in ("metadata", "panels", "audio_tracks"):
+            if key in report and key not in fields:
+                raise ValueError(f"unexpected report {key}")
+        for key, value in fields.items():
             _agree(report, key, value)
         if any(cut.audio is not None for cut in edit.clips):
             _agree(report, "expects_audio", True)

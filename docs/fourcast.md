@@ -10,6 +10,10 @@ to see the cue, cut and return in context. The
 The [release index](https://github.com/docxology/fourcast/releases/tag/demos-2026.1)
 links the film groups and checksums.
 
+For a quick trial without recordings, try the
+[nine-second panel exercise](narrated-edits.md). It shows how captions
+can direct a focus ring and reveal a calculation one row at a time.
+
 ## Choose your inputs
 
 1. Extract the [lesson library](https://github.com/docxology/fourcast/releases/download/demos-2026.1/fourcast-lessons.zip).
@@ -102,6 +106,8 @@ Use a separate recipe and output directory for each 75-second companion.
 | `version`, `title`, `clips` | Version 1, delivery title and ordered cut list |
 | `offsets_ms.desk`, `offsets_ms.program` | Signed milliseconds to **add** to shared time to find the matching frame in that file |
 | `narration_delay_ms` | Delay WAV start on the output timeline. Default 0 |
+| `metadata` | Optional [MP4 credits](narrated-edits.md#put-credits-inside-the-mp4) checked against the encoded tags |
+| `stems` | Optional [three-track delivery](narrated-edits.md#give-listeners-control-over-the-mix) with a WAV and audible source audio. Default false |
 | `poster_ms` | Output time of the JPEG still. Defaults to up to 1,000 ms |
 | `captions` | Output-timeline `{start_ms, end_ms, text}` cues. Alternatively pass `--captions cues.vtt` or `--captions cues.srt` |
 
@@ -111,6 +117,8 @@ capture clock. Lesson ranges start at zero in the pack movie. Each source
 cut is at least 34 ms. The cumulative output cut boundaries are rounded
 to the nearest 30 fps frame, and the exact boundaries appear in the report.
 
+- Use [`panel`](narrated-edits.md#give-each-line-one-job) on a clip to
+  reveal measurements on the output caption clock or at cut-relative times.
 - Use `inset: "program"` for an upper-right Program video over Desk or lesson.
   Use `capture_start_ms` to place the inset or live audio against a lesson cut.
 - Set `audio` to `desk`, `program`, `lesson` or `mute`. Desk defaults to mute.

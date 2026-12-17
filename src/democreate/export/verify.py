@@ -277,16 +277,21 @@ def _run_ffprobe(path: Path) -> dict[str, Any]:  # pragma: no cover - binary
     return json.loads(result.stdout)
 
 
-def _measure_mean_volume_db(path: Path) -> float | None:  # pragma: no cover - binary
-    """Strictly decode audio/video once and return mean audio volume in dB."""
+def _measure_mean_volume_db(
+    path: Path, *, audio_track: int | None = None,
+) -> float | None:  # pragma: no cover - binary
+    """Decode all streams and measure the first audio track, or one isolated stem."""
     import re
     import subprocess
 
     result = subprocess.run(
         [
             "ffmpeg", "-xerror", "-err_detect", "explode", "-i", str(path),
-            "-map", "0:v?", "-map", "0:a?",
-            "-af", "volumedetect", "-f", "null", "-",
+            *(["-map", "0:v?", "-map", "0:a?"] if audio_track is None
+              else ["-map", f"0:a:{audio_track}"]),
+            # Volume filter summaries from different streams can arrive in
+            # any order. Only apply the filter to the selected first output.
+            "-filter:a:0", "volumedetect", "-f", "null", "-",
         ],
         capture_output=True,
         text=True,

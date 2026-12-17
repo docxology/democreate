@@ -117,3 +117,10 @@ master and sidecars. Pass `recipe=`, `lesson=`, `agenda=` and optionally
 `captions=` to compare the timeline and any recorded input hashes.
 See the [moving-picture workflow](../../../docs/fourcast.md)
 for the edit-list and release-media contracts.
+
+The [narrated edit guide](../../../docs/narrated-edits.md) covers optional
+data panels, MP4 credits and separate audio tracks. The panel planner
+resolves rows after caption merging, before encoding each cut. The renderer
+uses small Pillow layers and frame-timed FFmpeg overlays. The report records
+absolute frame numbers and requested tracks. Volume measurement selects the
+first audio output explicitly and measures each optional stem separately.

@@ -31,6 +31,7 @@ system speech, local models, capture, and video.
 
 | Goal | Start here |
 |---|---|
+| Time measurement panels to narration and deliver separate audio tracks | [Nine-second exercise](docs/narrated-edits.md), [sample recipe](examples/fourcast-panels.json) |
 | Edit synchronized Desk, Program and lesson captures | [FourCast workflow](docs/fourcast.md), [show gallery](docs/fourcast-gallery.md) |
 | Tour a repository or summarize a folder of projects | [CLI: tour and portfolio](docs/cli.md#tour), [recipes](docs/recipes.md) |
 | Turn PDF text, supplied figures and code into a paper demo | [Paper ingestion and its heuristic limits](docs/paper.md) |

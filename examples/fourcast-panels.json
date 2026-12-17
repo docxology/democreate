@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "title": "The sound inside one frame",
+  "metadata": {
+    "artist": "DemoCreate",
+    "album": "FourCast editing examples",
+    "genre": "Tutorial",
+    "description": "How many samples fit in one frame of a 30 fps video?",
+    "comment": "A synthetic timing exercise. The three squares identify the inputs and the result."
+  },
+  "poster_ms": 8000,
+  "clips": [
+    {
+      "source": "desk",
+      "start_ms": 0,
+      "end_ms": 9000,
+      "chapter": "The sound inside one frame",
+      "card_ms": 600,
+      "panel": {
+        "heading": "One frame of sound",
+        "source": "Calculated from the output rates",
+        "side": "left",
+        "motion": "rise",
+        "end_ms": 8800,
+        "rows": [
+          {
+            "caption": 1,
+            "label": "Picture",
+            "value": "30 fps",
+            "detail": "One second contains 30 frames.",
+            "focus": {"x": 650, "y": 250}
+          },
+          {
+            "caption": 2,
+            "label": "Audio",
+            "value": "48 kHz",
+            "detail": "48,000 samples per second per channel.",
+            "focus": {"x": 750, "y": 450}
+          },
+          {
+            "caption": 3,
+            "label": "Per channel",
+            "value": "1,600",
+            "detail": "48,000 / 30 gives the samples in one frame.",
+            "focus": {"x": 850, "y": 650}
+          }
+        ]
+      }
+    }
+  ],
+  "captions": [
+    {"start_ms": 700, "end_ms": 2900, "text": "Every second of video has thirty frames."},
+    {"start_ms": 3100, "end_ms": 5650, "text": "Each audio channel carries forty-eight thousand samples per second."},
+    {"start_ms": 5850, "end_ms": 8750, "text": "Divide by thirty. One frame holds sixteen hundred samples per channel."}
+  ]
+}
