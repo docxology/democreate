@@ -14,6 +14,15 @@ shows the operator's choices. Jump to 05:00 in the
 to see the lesson from the audience's perspective. Both edits use the
 corrected chart and narration for the lesson's first 30 seconds.
 
+### Within the Wind
+
+The [ten-minute narrated film](https://github.com/docxology/fourcast/tree/main/examples/within-the-wind)
+moves between the operator view, the audience picture and the data behind
+the sound. Compare the narrated and isolated tracks in the
+[downloadable edition](https://github.com/docxology/fourcast/releases/tag/demos-2026.1-within-the-wind).
+Try the [panel exercise](narrated-edits.md) to adapt its presentation
+techniques to a different recording.
+
 ## What to download for an edit
 
 - [Lesson library](https://github.com/docxology/fourcast/releases/download/demos-2026.1/fourcast-lessons.zip)

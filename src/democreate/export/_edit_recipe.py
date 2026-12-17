@@ -16,6 +16,7 @@ __all__: list[str] = []
 
 Source = Literal["desk", "program", "lesson"]
 _SOURCES = ("desk", "program", "lesson")
+_TRACK_NAMES = ("Narrated mix", "Source audio", "Narration only")
 _FPS = 30
 _LIMIT_MS = 21_600_000
 _CLOCK = r"(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9][.,][0-9]{3}"
@@ -203,6 +204,7 @@ class _Clip:
     chapter: str
     card_ms: int
     emphasis: _Emphasis | None
+    panel: dict[str, Any] | None
 
     def at(self, source: Source, offsets: dict[Source, int]) -> int:
         """Get input time zero relative to this cut."""
@@ -212,7 +214,7 @@ class _Clip:
 def _clip(value: Any, elapsed: int) -> _Clip:
     item = _object(
         value, "source start_ms end_ms",
-        "capture_start_ms inset audio chapter card_ms emphasis",
+        "capture_start_ms inset audio chapter card_ms emphasis panel",
     )
     source = _source(item["source"])
     start = _integer(item["start_ms"], "start_ms")
@@ -239,6 +241,7 @@ def _clip(value: Any, elapsed: int) -> _Clip:
         source, start, end, _frame(elapsed), frames, capture_start,
         inset == "program", audio, chapter, min(card, _ms(frames)),
         _emphasis(item["emphasis"], end - start) if "emphasis" in item else None,
+        _object(item["panel"]) if "panel" in item else None,
     )
 
 
@@ -250,6 +253,8 @@ class _Edit:
     narration_delay: int
     poster: int
     captions: tuple[_Caption, ...]
+    metadata: dict[str, str]
+    stems: bool
 
     @property
     def frames(self) -> int:
@@ -261,9 +266,14 @@ class _Edit:
         return _ms(self.frames)
 
 
+def _metadata(value: Any) -> dict[str, str]:
+    tags = _object(value, optional="artist album date genre copyright description comment")
+    return {key: _text(text, key, 500) for key, text in tags.items()}
+
+
 def _load_edit(path: Path) -> _Edit:
     item = _object(
-        _read_json(path), "version title clips", "offsets_ms narration_delay_ms poster_ms captions",
+        _read_json(path), "version title clips", "offsets_ms narration_delay_ms poster_ms captions metadata stems",
     )
     _integer(item["version"], "version", 1, 1)
     clips = []
@@ -288,11 +298,16 @@ def _load_edit(path: Path) -> _Edit:
             _integer(cue["end_ms"], "caption end_ms"),
             _text(cue["text"], "caption", 3000, multiline=True),
         ))
+    stems = item.get("stems", False)
+    if type(stems) is not bool:
+        raise ValueError("stems must be a boolean")
+    if stems and not any(clip.audio is not None for clip in clips):
+        raise ValueError("stems requires at least one cut with source audio")
     return _Edit(
         _text(item["title"], "title"), tuple(clips), offsets,
         _integer(item.get("narration_delay_ms", 0), "narration_delay_ms", 0, duration - 1),
         _integer(item.get("poster_ms", min(1000, duration // 2)), "poster_ms", 0, duration - 1),
-        _ordered(captions, duration),
+        _ordered(captions, duration), _metadata(item.get("metadata", {})), stems,
     )
 
 

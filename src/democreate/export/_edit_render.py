@@ -14,9 +14,11 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from ..errors import BackendUnavailableError, RenderError
-from ._edit_recipe import _FPS, Source, _Clip, _Edit, _ms
+from ._edit_panel import _enable, _layers, _onset, _Panel
+from ._edit_recipe import _FPS, _TRACK_NAMES, Source, _Clip, _Edit, _ms
 from .chapters import _escape_ffmetadata
-from .verify import verify_video
+from .metadata import ffmpeg_metadata_args
+from .verify import SILENCE_FLOOR_DB, _measure_mean_volume_db, verify_video
 
 __all__: list[str] = []
 
@@ -68,7 +70,8 @@ def _run(binary: str, *args: str, stage: str, timeout: int = 1800) -> bytes:  # 
 def _probe(
     path: Path, formats: str = _VIDEO_FORMATS, *,
     chapters: list[dict[str, Any]] | None = None,
-    stage: str = "media probe",
+    stage: str = "media probe", tags: dict[str, str] | None = None,
+    stems: bool | None = None,
 ) -> _Input:  # pragma: no cover - native
     if not path.is_file():
         raise RenderError(f"{stage} failed (missing media)")
@@ -79,6 +82,8 @@ def _probe(
         stage=stage, timeout=60,
     ))
     container = data.get("format", {})
+    if tags and any(container.get("tags", {}).get(k) != v for k, v in tags.items()):
+        raise RenderError("master metadata differs from the report")
     try:
         duration = float(container.get("duration", 0))
     except (TypeError, ValueError) as exc:
@@ -92,6 +97,12 @@ def _probe(
     if not math.isfinite(start):
         raise RenderError("media has no finite start time")
     streams: list[dict[str, Any]] = data.get("streams", [])
+    if stems is not None:
+        audio_tracks = [stream for stream in streams if stream.get("codec_type") == "audio"]
+        if len(audio_tracks) != (3 if stems else 1):
+            raise RenderError("master audio track count differs from the report")
+        if stems:
+            _check_tracks(audio_tracks, duration)
     if chapters is not None:
         # A Nero chapter list alone can mask a missing QuickTime text track.
         if chapters and not any(s.get("codec_tag_string") == "text" for s in streams):
@@ -107,6 +118,21 @@ def _probe(
                   and not s.get("disposition", {}).get("attached_pic")), {})
     audio: dict[str, Any] = next((s for s in streams if s["codec_type"] == "audio"), {})
     return _Input(path.resolve(), video, audio, duration, start)
+
+
+def _check_tracks(tracks: list[dict[str, Any]], duration: float) -> None:
+    for index, (audio, label) in enumerate(zip(tracks, _TRACK_NAMES, strict=True)):
+        length = float(audio.get("duration", 0))
+        if (
+            audio.get("codec_name") != "aac"
+            or audio.get("channels") != 2
+            or audio.get("sample_rate") != "48000"
+            or audio.get("tags", {}).get("handler_name") != label
+            or audio.get("disposition", {}).get("default") != int(index == 0)
+            or not abs(float(audio.get("start_time", "-1"))) <= 0.040
+            or not abs(length - duration) <= 0.040
+        ):
+            raise RenderError(f"invalid master audio profile or timing for {label}")
 
 
 def _faststart(path: Path) -> bool:
@@ -228,7 +254,7 @@ def _check_window(media: _Input, stream: dict[str, Any], source: Source, start: 
 
 def _encode_cut(
     clip: _Clip, offsets: dict[Source, int], inputs: dict[Source, _Input],
-    root: Path, name: str, preset: str,
+    root: Path, name: str, preset: str, panel: _Panel | None = None,
 ) -> None:  # pragma: no cover - native
     view = inputs[clip.source]
     start = clip.at(clip.source, offsets)
@@ -236,7 +262,10 @@ def _encode_cut(
     _check_window(view, view.video, clip.source, start, length)
     ingest = _timed_input(view.path, start)
     zoom, _, _ = _camera(clip)
-    normalize = "fps=30,tpad=stop_mode=clone:stop_duration=0.067"
+    # A fractional seek can leave the first decoded picture at PTS 1.
+    # Fill that gap before overlay evaluation, never by duplicating an
+    # already annotated frame at the final CFR encode.
+    normalize = "fps=30:start_time=0,tpad=stop_mode=clone:stop_duration=0.067"
     graph = [f"[0:{view.video['index']}]{normalize},{_fit(_WIDTH, _HEIGHT)}{zoom}[base]"]
     index = 1
     current = "base"
@@ -252,13 +281,16 @@ def _encode_cut(
         ]
         current = "composite"
         index += 1
-    for path, left, right in _graphics(clip, root):
+    graphics = [
+        (path, f"overlay=0:0:{_enable(_onset(left), _onset(right))}")
+        for path, left, right in _graphics(clip, root)
+    ]
+    if panel is not None:
+        graphics.extend(_layers(panel, root))
+    for path, overlay in graphics:
         ingest += ["-f", "image2", "-pattern_type", "none", "-i", str(path)]
         output = f"overlay{index}"
-        graph.append(
-            f"[{current}][{index}:v]overlay=0:0:"
-            f"enable='gte(t,{_seconds(left)})*lt(t,{_seconds(right)})'[{output}]"
-        )
+        graph.append(f"[{current}][{index}:v]{overlay}[{output}]")
         current = output
         index += 1
     _run(
@@ -281,7 +313,10 @@ def _encode_cut(
     samples = _SAMPLES_PER_FRAME * clip.frames
     _run(
         "ffmpeg", *audio_args, "-map", audio_map, "-map_metadata", "-1",
-        "-af", "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,"
+        # Trim the requested source interval before resampling. A cut
+        # rounded up to a full frame must grow only by adding silence.
+        "-af", f"atrim=end={_seconds(length)},aresample=48000:async=1:first_pts=0,"
+        f"aformat=channel_layouts=stereo,atrim=end_sample={length * _RATE // 1000},"
         f"apad,atrim=end_sample={samples}",
         "-c:a", "pcm_s16le", str(root / f"{name}.wav"), stage=f"{name} audio",
     )
@@ -329,10 +364,11 @@ def _assemble(
         # FFmpeg 9.1 can drop the bed's tail when sidechaincompress receives
         # different block sizes. Keep the final partial block on both paths.
         block = "asetnsamples=n=1024:p=0"
+        split = "asplit=3[control][voice][dry]" if edit.stems else "asplit[control][voice]"
         voice = (
             f"[2:{narration.audio['index']}]aformat=sample_rates=48000:channel_layouts=stereo,"
             f"adelay={edit.narration_delay}:all=1,apad,atrim=end_sample={samples},"
-            f"{block},asplit[control][voice]"
+            f"{block},{split}"
         )
         mix = (
             f"[1:a:0]{block}[source];"
@@ -341,6 +377,15 @@ def _assemble(
             "alimiter=limit=0.95:level=0:latency=1[mix]"
         )
         audio = ["-filter_complex", f"{voice};{mix}", "-map", "[mix]"]
+        if edit.stems:
+            # Explicit opt-in. Keep the source before ducking and the voice
+            # after delay/padding so every track shares the exact edit clock.
+            audio += ["-map", "1:a:0", "-map", "[dry]"]
+            for i, label in enumerate(_TRACK_NAMES):
+                audio += [
+                    f"-metadata:s:a:{i}", f"handler_name={label}",
+                    f"-disposition:a:{i}", "default" if i == 0 else "0",
+                ]
         number += 1
     subtitle = []
     if with_captions:
@@ -355,7 +400,7 @@ def _assemble(
         # Disable source tags by scope. A blanket -map_metadata -1 also
         # discards chapter titles and breaks the QuickTime chapter track.
         "-map_metadata:g", "-1", "-map_metadata:s", "-1", "-map_chapters", str(number),
-        "-metadata", f"title={edit.title}", "-c:v", "copy",
+        *ffmpeg_metadata_args({"title": edit.title, **edit.metadata}), "-c:v", "copy",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         # Keep the movie clock in chapter milliseconds. FFmpeg 9.1 can
         # otherwise select 18 MHz and overflow long QuickTime chapter spans.
@@ -374,8 +419,9 @@ def _assemble(
 
 def _quality(
     video: Path, frames: int, *, expect_audio: bool, chapters: list[dict[str, Any]],
+    tags: dict[str, str] | None = None, stems: bool = False,
 ) -> dict[str, Any]:  # pragma: no cover - native
-    media = _probe(video, chapters=chapters, stage="master probe")
+    media = _probe(video, chapters=chapters, stage="master probe", tags=tags, stems=stems)
     if not _profile(media) or int(media.video.get("nb_frames", 0)) != frames:
         raise RenderError("master must contain the exact 1080p30 H.264 frames and faststart stereo AAC")
     duration = frames / _FPS
@@ -391,7 +437,15 @@ def _quality(
         problems = [p for p in problems if not p.startswith("audio is effectively silent")]
     if problems:
         raise RenderError("master quality check failed: " + ", ".join(problems))
+    levels = {}
+    if stems:
+        for index, label in enumerate(_TRACK_NAMES[1:], 1):
+            level = _measure_mean_volume_db(video, audio_track=index)
+            if level is None or level <= SILENCE_FLOOR_DB:
+                raise RenderError(f"silent or unreadable master track: {label}")
+            levels[label] = level
     return {
+        **({"stem_volume_db": levels} if levels else {}),
         "decode": "passed", "frames": frames, "mean_volume_db": evidence.mean_volume_db,
         "frame_variance": evidence.frame_variance, "silent": evidence.is_silent,
     }

@@ -77,3 +77,8 @@ Use [the FourCast editing guide](../docs/fourcast.md) with
 [`fourcast-edit.json`](fourcast-edit.json) and
 [`fourcast-full.json`](fourcast-full.json). The JSON templates use local media
 paths supplied through the CLI. The browser example opens a public test page.
+
+[The nine-second panel exercise](../docs/narrated-edits.md) uses
+[`fourcast-panels.json`](fourcast-panels.json) and a synthetic grid. Build it
+locally to see caption-linked measurements and focus rings. The moving edit
+recipes use version 1 independently of the Demo schema.

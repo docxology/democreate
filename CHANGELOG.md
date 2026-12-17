@@ -19,6 +19,9 @@ resolves to archived 0.6.2, not this candidate.
 
 ### Added
 
+- [Narrated edits](docs/narrated-edits.md) can reveal measurements on
+  caption cues, move a focus ring, embed checked MP4 credits and optionally
+  deliver the unducked source and narration alongside the main mix.
 - Compare finished edits with the source recipe, lesson pack, agenda and
   external captions through [`edit verify`](docs/fourcast.md#compare-a-delivery-with-its-original-inputs).
   New reports record SHA-256 hashes for the source files. Older reports
