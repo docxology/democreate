@@ -31,6 +31,7 @@ subsystem has an abstract backend or a core replacement for external tools.
 | Visible/container metadata and unsigned poster digest limitations | [Provenance](provenance.md) |
 | Supplied onset annotations, both medians and missing-data accounting | [Annotation scoring](evaluation.md) — arithmetic, not independent study verification |
 | Public library signatures generated from source | [API reference](api.md) — generated, not hand-edited |
+| Typed validation and silent preview outputs | [Offline API entry point](api/README.md) |
 
 Procedural guides link to these references rather than redefining their option
 and default tables. Source and native CLI help remain the behavioral authority.
