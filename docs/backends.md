@@ -70,7 +70,16 @@ democreate fetch-voice
 democreate render demo.json --tts kokoro --voice af_heart
 ```
 
-`fetch-voice` explicitly downloads roughly 340 MB. Models are resolved from
+`fetch-voice` explicitly downloads roughly 340 MB. Each asset is checked against
+its pinned SHA-256 digest before it is published into the cache, and a mismatch
+deletes the temporary download and fails with an error. The pinned digests come
+from the upstream `model-files-v1.0` release of
+[`thewh1teagle/kokoro-onnx`](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
+(verified 2026-12-23): `kokoro-v1.0.onnx` =
+`7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5`,
+`voices-v1.0.bin` =
+`bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d`.
+Models are resolved from
 `KOKORO_MODEL_PATH` and `KOKORO_VOICES_PATH`, then `DEMOCREATE_KOKORO_DIR`
 (default `~/.cache/democreate/kokoro`). Both model and voice files are required;
 subsequent synthesis can run locally. Unknown per-chunk voice names fall back to

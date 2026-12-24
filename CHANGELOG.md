@@ -291,6 +291,18 @@ resolves to archived 0.6.2, not this candidate.
   `BackendUnavailableError("poppler")` with the OS-package remedy documented,
   instead of a `uv sync --extra pdf` hint that pointed at nothing.
 
+### Security
+
+- `LanguageConfig` now validates source/audio/subtitle codes as conservative
+  BCP-47-like tags, so localization output filenames stay inside their workspace
+  directories; `democreate localize --pairs` rejects malformed items instead of
+  dropping them.
+- `democreate fetch-voice` verifies the Kokoro v1.0 model and voices against
+  pinned SHA-256 digests before publishing them into the cache; a mismatch
+  removes the temporary download and raises.
+- Dependabot now covers the SHA-pinned GitHub Actions in `.github/workflows/ci.yml`
+  alongside pip, and the stale repository metadata in `.github/` is corrected.
+
 ## [0.7.1] - 2026-07-20
 
 ### Added

@@ -479,21 +479,30 @@ def localize(
         raise typer.Exit(code=1)
 
     if pairs.strip():
-        parsed = [
-            (a.strip(), s.strip())
-            for a, s in (p.split(":", 1) for p in pairs.split(",") if ":" in p)
-        ]
+        parsed: list[tuple[str, str]] = []
+        for item in pairs.split(","):
+            audio_part, sep, subtitle_part = item.partition(":")
+            if not sep or not audio_part.strip() or not subtitle_part.strip():
+                console.print(
+                    f"[red]✗ invalid --pairs item {item!r}[/] — expected 'audio:subs'"
+                )
+                raise typer.Exit(code=2)
+            parsed.append((audio_part.strip(), subtitle_part.strip()))
     else:
         parsed = [(audio_lang, subtitle_lang)]
     console.print(
         f"[cyan]localizing[/] {len(parsed)} pair(s) via '{translator}' "
         f"({model})… source={source_lang}"
     )
-    results = localize_batch(
-        d, Workspace(output), pairs=parsed, source=source_lang, translator=tr,
-        config=cfg, tts=cfg.audio.backend, voice=cfg.audio.voice, burn=burn,
-        asset_root=asset_root or demo.resolve().parent,
-    )
+    try:
+        results = localize_batch(
+            d, Workspace(output), pairs=parsed, source=source_lang, translator=tr,
+            config=cfg, tts=cfg.audio.backend, voice=cfg.audio.voice, burn=burn,
+            asset_root=asset_root or demo.resolve().parent,
+        )
+    except ValueError as exc:
+        console.print(f"[red]✗ {exc}[/]")
+        raise typer.Exit(code=2) from exc
     for r in results:
         mark = "[green]✓[/]" if r.ok else "[red]✗[/]"
         detail = f"{r.duration_s:.0f}s → {r.video_path}" if r.ok else (r.error or "failed")

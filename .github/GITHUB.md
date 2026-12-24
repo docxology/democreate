@@ -1,5 +1,9 @@
 # .github/
 
-GitHub-specific configuration for the DemoCreate repository: currently only
-[`workflows/ci.yml`](workflows/ci.yml) — a multi-Python CI matrix. No issue/PR
-templates or dependabot config exist here (verified by inspection).
+GitHub-specific configuration for the DemoCreate repository:
+
+- [`workflows/ci.yml`](workflows/ci.yml) — a multi-Python CI matrix.
+- [`dependabot.yml`](dependabot.yml) — weekly updates for pip dependencies and
+  the SHA-pinned GitHub Actions.
+
+No issue/PR templates exist here.

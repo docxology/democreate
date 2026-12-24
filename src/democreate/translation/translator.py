@@ -16,6 +16,7 @@ audio-derived timing without changing either input.
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from copy import deepcopy
@@ -84,6 +85,12 @@ def language_name(code: str) -> str:
     return LANGUAGES.get(code.lower().split("-")[0], code)
 
 
+# Conservative BCP-47-shaped tag: a 2–3 letter primary subtag plus optional
+# alphanumeric subtags. Language codes become filename components, so anything
+# that could introduce path separators or traversal is rejected up front.
+_LANGUAGE_TAG_RE = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
+
+
 @dataclass
 class LanguageConfig:
     """Which language the audio is spoken in and which the subtitles are written in.
@@ -94,11 +101,23 @@ class LanguageConfig:
             narration is translated before synthesis (a TTS voice for that language
             must exist — Kokoro langs or an installed system voice).
         subtitle: The subtitle-track language (always available — text only).
+
+    Raises:
+        ValueError: If any language field is not a safe BCP-47-like tag.
     """
 
     source: str = "en"
     audio: str = "en"
     subtitle: str = "en"
+
+    def __post_init__(self) -> None:
+        for name in ("source", "audio", "subtitle"):
+            code = getattr(self, name)
+            if not _LANGUAGE_TAG_RE.fullmatch(code):
+                raise ValueError(
+                    f"invalid language code {code!r} for {name}; "
+                    "expected a BCP-47-like tag such as 'en', 'en-us' or 'zh-Hans'"
+                )
 
     def tag(self) -> str:
         """A filename tag making the audio/subtitle languages explicit."""

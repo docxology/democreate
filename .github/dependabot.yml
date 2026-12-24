@@ -1,14 +1,11 @@
-# Dependabot — version updates for the manifest this repository ships.
+# Dependabot — version updates for the manifests and pinned Actions in this repo.
 #
-# pip: `/` — 77 of the 77 open records read on 2026-11-04 sit here.
-# No github-actions entry: the tree tracks no workflow files, so such an entry would name
-# something that does not exist.
+# pip: `/` — Python dependencies declared in pyproject.toml / uv.lock.
+# github-actions: `/` — `.github/workflows/ci.yml` pins actions to full commit
+# SHAs, so this entry lets Dependabot propose digest and version updates.
 #
-# Archived paths: the tree contains no directory matching archive / archived / deprecated /
-# legacy / old / attic / `_archive`, so no path is excluded and nothing inactive is watched.
-#
-# Hosted CI cannot run here (private-partition billing lapse); the shape below is validated
-# locally against the tracked tree before merge.
+# Hosted GitHub Actions runs on branch pushes and main pull requests; see
+# `.github/workflows/ci.yml`.
 version: 2
 updates:
   - package-ecosystem: "pip"
@@ -21,4 +18,15 @@ updates:
     open-pull-requests-limit: 5
     groups:
       python:
+        patterns: ["*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
         patterns: ["*"]
