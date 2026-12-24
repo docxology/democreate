@@ -8,6 +8,7 @@ The model-file *resolution* logic is pure and tested with real temp files +
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -15,9 +16,14 @@ import pytest
 from democreate.errors import BackendUnavailableError
 from democreate.narration.tts import (
     KokoroTTSBackend,
+    _download_kokoro_asset,
     _kokoro_cache_dir,
     _kokoro_model_paths,
 )
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def _clear_kokoro_env(monkeypatch) -> None:
@@ -81,6 +87,57 @@ def test_model_paths_from_cache_names(monkeypatch, tmp_path: Path) -> None:
     assert paths is not None
     assert paths[0].name == "kokoro-v1.0.onnx"
     assert paths[1].name == "voices-v1.0.bin"
+
+
+def test_download_kokoro_asset_publishes_matching_file(tmp_path: Path) -> None:
+    source = tmp_path / "source.bin"
+    payload = b"kokoro voices fixture"
+    source.write_bytes(payload)
+    destination = tmp_path / "cache" / "voices-v1.0.bin"
+    destination.parent.mkdir()
+
+    _download_kokoro_asset(source.as_uri(), destination, expected_sha256=_sha256(payload))
+
+    assert destination.read_bytes() == payload
+    assert list(destination.parent.glob(".kokoro-*")) == []
+
+
+def test_download_kokoro_asset_rejects_mismatch(tmp_path: Path) -> None:
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"tampered bytes")
+    destination = tmp_path / "voices-v1.0.bin"
+
+    with pytest.raises(BackendUnavailableError, match="SHA-256"):
+        _download_kokoro_asset(
+            source.as_uri(), destination, expected_sha256="0" * 64
+        )
+
+    assert not destination.exists()
+    assert list(tmp_path.glob(".kokoro-*")) == []
+
+
+def test_fetch_kokoro_model_verifies_local_fixtures(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from democreate.narration import _tts_kokoro as kokoro
+
+    model_source = tmp_path / "src-model.onnx"
+    voices_source = tmp_path / "src-voices.bin"
+    model_source.write_bytes(b"model fixture")
+    voices_source.write_bytes(b"voices fixture")
+    monkeypatch.setattr(kokoro, "_KOKORO_MODEL_URL", model_source.as_uri())
+    monkeypatch.setattr(kokoro, "_KOKORO_VOICES_URL", voices_source.as_uri())
+    monkeypatch.setattr(
+        kokoro, "_KOKORO_MODEL_SHA256", _sha256(model_source.read_bytes())
+    )
+    monkeypatch.setattr(
+        kokoro, "_KOKORO_VOICES_SHA256", _sha256(voices_source.read_bytes())
+    )
+
+    model, voices = kokoro.fetch_kokoro_model(tmp_path / "cache")
+
+    assert model.read_bytes() == model_source.read_bytes()
+    assert voices.read_bytes() == voices_source.read_bytes()
 
 
 def test_backend_unavailable_without_model(monkeypatch, tmp_path: Path) -> None:

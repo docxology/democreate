@@ -67,6 +67,7 @@ from ._tts_kokoro import (  # noqa: F401 (re-exports)
     _KOKORO_DEFAULT_VOICE,
     _KOKORO_MODEL_NAMES,
     _KOKORO_VOICES_NAMES,
+    _download_kokoro_asset,
     _kokoro_cache_dir,
     _kokoro_model_paths,
     _kokoro_synth_segment,

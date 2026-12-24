@@ -2,6 +2,12 @@
 
 Split out of :mod:`democreate.narration.tts` (agent refactoring lane); the
 public surface remains importable from :mod:`democreate.narration.tts`.
+
+Downloads are pinned to the published v1.0 release assets and verified against
+their SHA-256 digests before they are published into the cache. The digests come
+from the upstream release ``thewh1teagle/kokoro-onnx`` tag ``model-files-v1.0``
+(``https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0``)
+and were reconfirmed by downloading the assets on 2026-12-23.
 """
 
 from __future__ import annotations
@@ -11,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 from .._logging import get_logger
+from ..errors import BackendUnavailableError
 
 logger = get_logger(__name__)
 
@@ -27,18 +34,51 @@ _KOKORO_RELEASE = (
 )
 _KOKORO_MODEL_URL = f"{_KOKORO_RELEASE}/kokoro-v1.0.onnx"
 _KOKORO_VOICES_URL = f"{_KOKORO_RELEASE}/voices-v1.0.bin"
+_KOKORO_MODEL_SHA256 = "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
+_KOKORO_VOICES_SHA256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
 
 
-def _download_kokoro_asset(url: str, destination: Path) -> None:
-    """Publish a completed transfer without caching failures or replacing a peer."""
+def _download_kokoro_asset(
+    url: str, destination: Path, *, expected_sha256: str
+) -> None:
+    """Download, verify and publish an asset without caching failures.
+
+    The transfer is streamed to a same-directory temporary file while its SHA-256
+    digest is computed. Only a matching digest is published (atomically, refusing
+    to replace an existing name); a mismatch deletes the temporary file and raises
+    :class:`~democreate.errors.BackendUnavailableError`.
+    """
+    import hashlib
     import urllib.request
+    from urllib.error import ContentTooShortError
 
+    digest = hashlib.sha256()
     with tempfile.NamedTemporaryFile(
         dir=destination.parent, prefix=".kokoro-", suffix=".part", delete=False
     ) as stream:
         temporary = Path(stream.name)
     try:
-        urllib.request.urlretrieve(url, temporary)
+        with urllib.request.urlopen(url, timeout=120) as response:
+            declared = response.headers.get("Content-Length")
+            received = 0
+            with temporary.open("wb") as out:
+                while chunk := response.read(1 << 20):
+                    received += len(chunk)
+                    digest.update(chunk)
+                    out.write(chunk)
+        if declared is not None and received != int(declared):
+            raise ContentTooShortError(
+                f"incomplete transfer for {destination.name}: "
+                f"received {received} of {declared} bytes",
+                None,
+            )
+        actual = digest.hexdigest()
+        if actual != expected_sha256:
+            raise BackendUnavailableError(
+                f"kokoro asset {destination.name!r}: expected SHA-256 "
+                f"{expected_sha256}, got {actual}"
+            )
+        logger.info("verifying %s: sha256=%s", destination.name, actual)
         # A same-directory link publishes atomically and refuses an existing name.
         os.link(temporary, destination)
     finally:
@@ -51,7 +91,8 @@ def fetch_kokoro_model(  # pragma: no cover - network + large (~340 MB) download
 
     This is an explicit, opt-in network operation (never run on the default path).
     Existing files are preserved. Failed transfers never occupy the cache name;
-    complete transport is not a model-integrity or authenticity check.
+    each download is checked against the pinned SHA-256 digest for its upstream
+    v1.0 release asset before it is published (see the module docstring).
 
     Args:
         dest: Target directory; defaults to :func:`_kokoro_cache_dir`.
@@ -66,10 +107,14 @@ def fetch_kokoro_model(  # pragma: no cover - network + large (~340 MB) download
     voices = dest / "voices-v1.0.bin"
     if not voices.exists():
         logger.info("downloading Kokoro voices → %s", voices)
-        _download_kokoro_asset(_KOKORO_VOICES_URL, voices)
+        _download_kokoro_asset(
+            _KOKORO_VOICES_URL, voices, expected_sha256=_KOKORO_VOICES_SHA256
+        )
     if not model.exists():
         logger.info("downloading Kokoro model (~310 MB) → %s", model)
-        _download_kokoro_asset(_KOKORO_MODEL_URL, model)
+        _download_kokoro_asset(
+            _KOKORO_MODEL_URL, model, expected_sha256=_KOKORO_MODEL_SHA256
+        )
     return model, voices
 
 

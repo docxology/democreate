@@ -111,6 +111,33 @@ def test_paper_no_render_generates_demo(tmp_path: Path) -> None:
     assert demo_json.exists(), f"expected {demo_json}; stdout={res.stdout}"
 
 
+def test_localize_rejects_invalid_pairs_and_languages(tmp_path: Path) -> None:
+    from democreate.schema import Chunk, Demo, Scene
+
+    source = Demo(title="Invalid languages", scenes=[
+        Scene(id="s", chunks=[Chunk(id="c", text="Hi.")]),
+    ])
+    demo = tmp_path / "demo.json"
+    demo.write_text(source.to_json(), encoding="utf-8")
+    output = tmp_path / "out"
+
+    malformed = runner.invoke(app, [
+        "localize", str(demo), "-o", str(output), "--tts", "silent",
+        "--translator", "identity", "--pairs", "en",
+    ])
+    assert malformed.exit_code == 2
+    assert "invalid --pairs item" in malformed.stdout
+
+    unsafe = runner.invoke(app, [
+        "localize", str(demo), "-o", str(output), "--tts", "silent",
+        "--translator", "identity", "--audio-lang", "x/../../../escape",
+        "--subtitle-lang", "en",
+    ])
+    assert unsafe.exit_code == 2
+    assert "invalid language code" in unsafe.stdout
+    assert not output.exists()
+
+
 @_needs_ffmpeg
 @pytest.mark.parametrize(
     ("options", "expected"),

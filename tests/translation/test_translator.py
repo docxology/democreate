@@ -48,6 +48,31 @@ def test_language_name_and_config_tag() -> None:
     assert LanguageConfig(audio="en", subtitle="ru").tag() == "audio_en-subs_ru"
 
 
+def test_language_config_rejects_unsafe_codes() -> None:
+    import pytest
+
+    for bad in ("x/../../../escape", "en/us", "..", "", "en us", "en\n"):
+        with pytest.raises(ValueError, match="invalid language code"):
+            LanguageConfig(audio=bad)
+    with pytest.raises(ValueError, match="invalid language code"):
+        LanguageConfig(source="en/../../x")
+    with pytest.raises(ValueError, match="invalid language code"):
+        LanguageConfig(subtitle="ru/../../x")
+
+
+def test_language_config_tags_stay_inside_workspace_dirs(tmp_path) -> None:
+    for audio, subtitle in (("en", "ru"), ("en-us", "zh-Hans"), ("pt-br", "en")):
+        tag = LanguageConfig(audio=audio, subtitle=subtitle).tag()
+        for base, suffix in (
+            (tmp_path / "video", ".mp4"),
+            (tmp_path / "captions", ".srt"),
+            (tmp_path / "captions", ".vtt"),
+        ):
+            resolved = (base / f"demo-{tag}{suffix}").resolve()
+            assert resolved.parent == base.resolve()
+            assert resolved.name == f"demo-{tag}{suffix}"
+
+
 def test_identity_is_noop() -> None:
     idt = get_translator("identity")
     assert idt.translate("Hello.", source="en", target="ru") == "Hello."

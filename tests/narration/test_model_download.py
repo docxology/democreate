@@ -1,6 +1,7 @@
 """Real loopback HTTP transfers must not poison or replace model-cache files."""
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -9,6 +10,10 @@ from threading import Thread
 from urllib.error import ContentTooShortError
 
 import pytest
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 @contextmanager
@@ -46,7 +51,9 @@ def test_interrupted_transfer_does_not_occupy_model_cache(tmp_path: Path) -> Non
     destination = tmp_path / "model.onnx"
     with _server(b"partial", reported=1000) as url:
         with pytest.raises(ContentTooShortError):
-            _download_kokoro_asset(url, destination)
+            _download_kokoro_asset(
+                url, destination, expected_sha256=_sha256(b"partial")
+            )
     assert not destination.exists()
     assert list(tmp_path.iterdir()) == []
 
@@ -57,7 +64,7 @@ def test_complete_transfer_publishes_exact_bytes_without_temporary_files(tmp_pat
     payload = b"deterministic transport fixture; not an actual neural model"
     destination = tmp_path / "model.onnx"
     with _server(payload) as url:
-        _download_kokoro_asset(url, destination)
+        _download_kokoro_asset(url, destination, expected_sha256=_sha256(payload))
     assert destination.read_bytes() == payload
     assert list(tmp_path.iterdir()) == [destination]
 
@@ -68,6 +75,8 @@ def test_concurrent_model_publisher_is_preserved(tmp_path: Path) -> None:
     destination = tmp_path / "model.onnx"
     with _server(b"later download", publish=destination) as url:
         with pytest.raises(FileExistsError):
-            _download_kokoro_asset(url, destination)
+            _download_kokoro_asset(
+                url, destination, expected_sha256=_sha256(b"later download")
+            )
     assert destination.read_bytes() == b"earlier owner"
     assert list(tmp_path.iterdir()) == [destination]
