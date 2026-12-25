@@ -13,8 +13,10 @@ is not evidence of model, adapter or host readiness.
 
 - **Status:** alpha; candidate **0.8.0**, schema **1.1**. Python floor **3.11.5**,
   core development pin **3.15**, Pillow **≥13**. See [pyproject.toml](pyproject.toml).
-- **CI:** [![CI](https://github.com/docxology/democreate/actions/workflows/ci.yml/badge.svg)](https://github.com/docxology/democreate/actions/workflows/ci.yml)
-  — native lint, types and the unchanged **≥90% pure-core coverage gate**.
+- **CI:** hosted GitHub Actions is **disabled** for this repository, so the
+  workflow in `.github/workflows/ci.yml` does not run automatically. Run the
+  same native lint, types and unchanged **≥90% pure-core coverage gate** locally
+  (see [reproduction](docs/reproduction.md) and `.venv/bin/python -m pytest --cov`).
 - **Documentation:** [purpose-oriented guides and references](docs/README.md).
 - **Concept DOI:** [10.5281/zenodo.20693216](https://doi.org/10.5281/zenodo.20693216).
 

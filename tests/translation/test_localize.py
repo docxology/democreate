@@ -110,3 +110,22 @@ def test_localized_blank_system_voice_uses_native_default(tmp_path: Path) -> Non
     with wave.open(str(workspace.audio / "chunk_0000.wav"), "rb") as audio:
         assert audio.getnframes() > 0
         assert any(audio.readframes(audio.getnframes()))
+
+
+def test_localize_batch_validates_all_pairs_before_writing(tmp_path: Path) -> None:
+    from democreate.project_paths import Workspace
+    from democreate.schema import Chunk, Demo, Scene
+    from democreate.translation.localize import localize_batch
+    from democreate.translation.translator import IdentityTranslator
+
+    demo = Demo(title="Batch validation", width=320, height=180, scenes=[
+        Scene(id="s", chunks=[Chunk(id="c", text="Hi.")]),
+    ])
+    workspace = Workspace(tmp_path / "out")
+    with pytest.raises(ValueError, match="invalid language code"):
+        localize_batch(
+            demo, workspace,
+            pairs=[("en", "ru"), ("en", "x/../../escape")],
+            translator=IdentityTranslator(), tts="silent", verify=False,
+        )
+    assert not workspace.root.exists()

@@ -137,6 +137,14 @@ def test_localize_rejects_invalid_pairs_and_languages(tmp_path: Path) -> None:
     assert "invalid language code" in unsafe.stdout
     assert not output.exists()
 
+    batch = runner.invoke(app, [
+        "localize", str(demo), "-o", str(output), "--tts", "silent",
+        "--translator", "identity", "--pairs", "en:ru,en:x/../../escape",
+    ])
+    assert batch.exit_code == 2
+    assert "invalid language code" in batch.stdout
+    assert not output.exists()
+
 
 @_needs_ffmpeg
 @pytest.mark.parametrize(

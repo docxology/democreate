@@ -59,7 +59,8 @@ def _download_kokoro_asset(
         temporary = Path(stream.name)
     try:
         with urllib.request.urlopen(url, timeout=120) as response:
-            declared = response.headers.get("Content-Length")
+            headers = response.headers
+            declared = headers.get("Content-Length")
             received = 0
             with temporary.open("wb") as out:
                 while chunk := response.read(1 << 20):
@@ -70,7 +71,7 @@ def _download_kokoro_asset(
             raise ContentTooShortError(
                 f"incomplete transfer for {destination.name}: "
                 f"received {received} of {declared} bytes",
-                None,
+                (url, headers),
             )
         actual = digest.hexdigest()
         if actual != expected_sha256:

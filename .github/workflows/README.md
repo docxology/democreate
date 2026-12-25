@@ -1,7 +1,14 @@
 # CI: core compatibility, installed-package smoke, and inspectable visual evidence
 
-`ci.yml` runs on branch pushes and main pull requests. Each job has a bounded
-timeout; no task-specific branch pattern is required to obtain pre-main proof.
+> **Hosted CI is disabled for this repository.** `ci.yml` is retained as the
+> portable verification gate, but it does not run automatically on pushes or pull
+> requests while GitHub Actions is disabled. Run the same checks locally; see
+> [reproduction](../../docs/reproduction.md) for the locked environment and the
+> verification commands in the root `AGENTS.md`.
+
+When Actions is enabled, `ci.yml` triggers on branch pushes and main pull
+requests. Each job has a bounded timeout; no task-specific branch pattern is
+required to obtain pre-main proof.
 
 | Job | Contract |
 |---|---|
