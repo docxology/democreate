@@ -61,8 +61,14 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # astral-sh/setup-uv@v10.4.2
 
-      - name: Install package (core + dev)
-        run: uv pip install --system -e ".[dev]"
+      - name: Verify lockfile matches pyproject.toml
+        run: uv lock --check
+
+      - name: Install package from the locked environment (core + dev)
+        run: uv sync --locked --python ${{ matrix.python-version }}
+
+      - name: Use the locked environment
+        run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Core-only import preflight
         run: python scripts/00_preflight.py
@@ -100,11 +106,16 @@ jobs:
         with:
           python-version: "3.15"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Verify lockfile matches pyproject.toml
+        run: uv lock --check
       - name: Install native rendering dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg poppler-utils texlive-xetex texlive-latex-extra texlive-science texlive-fonts-recommended
-          uv pip install --system -e .
+      - name: Install package from the locked environment
+        run: uv sync --locked --python 3.15
+      - name: Use the locked environment
+        run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
       - name: Install matched manuscript tools
         run: |
           mkdir -p output/ci-tools/bin

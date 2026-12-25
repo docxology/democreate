@@ -4,8 +4,9 @@
 # github-actions: `/` — `.github/workflows/ci.yml` pins actions to full commit
 # SHAs, so this entry lets Dependabot propose digest and version updates.
 #
-# Hosted GitHub Actions runs on branch pushes and main pull requests; see
-# `.github/workflows/ci.yml`.
+# Hosted GitHub Actions is disabled for this repository, so `.github/workflows/ci.yml`
+# does not run automatically; it is the portable gate to run manually (or after
+# Actions is enabled).
 version: 2
 updates:
   - package-ecosystem: "pip"

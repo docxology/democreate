@@ -203,10 +203,20 @@ def localize_batch(
 
     A pair that fails to render is recorded as ``ok=False`` and the batch
     continues. Returns one :class:`LocalizedResult` per pair.
+
+    Raises:
+        ValueError: If any language tag (including ``source``) is invalid. All
+            tags are validated before the first pair renders, so a rejected
+            batch leaves no partial output in ``workspace``.
     """
+    # Validate every pair (and the source tag) up front: a malformed later pair
+    # must not leave earlier rendered artifacts on disk.
+    configs = [
+        LanguageConfig(source=source, audio=audio_lang, subtitle=subtitle_lang)
+        for audio_lang, subtitle_lang in pairs
+    ]
     results: list[LocalizedResult] = []
-    for audio_lang, subtitle_lang in pairs:
-        languages = LanguageConfig(source=source, audio=audio_lang, subtitle=subtitle_lang)
+    for languages in configs:
         try:
             results.append(
                 localize_render(
@@ -216,7 +226,10 @@ def localize_batch(
                 )
             )
         except Exception as exc:  # noqa: BLE001 - one pair must not abort the batch
-            logger.warning("localized pair %s/%s failed: %s", audio_lang, subtitle_lang, exc)
+            logger.warning(
+                "localized pair %s/%s failed: %s",
+                languages.audio, languages.subtitle, exc,
+            )
             results.append(
                 LocalizedResult(languages=languages, error=str(exc))
             )
