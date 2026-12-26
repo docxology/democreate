@@ -1,75 +1,59 @@
-# DemoCreate manuscript configuration
-# Pandoc / build settings for the academic manuscript describing the
-# democreate package.
-
 paper:
-  title: "DemoCreate: Declarative, Deterministic Generation of Narrated Demos of Software and Research Papers"
-  version: "0.8.0"
-  subtitle: "A Virtual-Environment Action Stream with Duration-Based Timing, Configurable Composition, Pluggable Backends, and Unsigned Content Associations"
-  date: "Draft — publication pending"
-
+  title: 'DemoCreate: Declarative, Deterministic Generation of Narrated Demos of Software
+    and Research Papers'
+  version: 0.8.0
+  subtitle: A Virtual-Environment Action Stream with Duration-Based Timing, Configurable
+    Composition, Pluggable Backends, and Unsigned Content Associations
+  date: Draft — publication pending
 authors:
-  - name: "Daniel Ari Friedman"
-    orcid: "0000-0001-6232-9096"
-    email: "daniel@activeinference.institute"
-    affiliation: "Active Inference Institute"
-    corresponding: true
-
-# Publication venue, volume, pages and year remain unset pending publication.
-
+- name: Daniel Ari Friedman
+  orcid: 0000-0001-6232-9096
+  email: daniel@activeinference.institute
+  affiliation: Active Inference Institute
+  corresponding: true
 keywords:
-  - "software demo generation"
-  - "research paper video"
-  - "screencast"
-  - "event sourcing"
-  - "declarative pipeline"
-  - "text-to-speech"
-  - "duration-based narration timing"
-  - "deterministic rendering"
-  - "code walkthrough"
-  - "reproducible media"
-  - "pluggable backends"
-  - "configurable composition"
-  - "provenance"
-  - "steganography"
-  - "content metadata"
-
+- software demo generation
+- research paper video
+- screencast
+- event sourcing
+- declarative pipeline
+- text-to-speech
+- duration-based narration timing
+- deterministic rendering
+- code walkthrough
+- reproducible media
+- pluggable backends
+- configurable composition
+- provenance
+- steganography
+- content metadata
 metadata:
-  license: "MIT"
-  language: "en"
-
-# Pandoc rendering
+  license: MIT
+  language: en
 bibliography: references.bib
 csl: null
 link-citations: true
-reference-section-title: "References"
-
-# Build gate: a missing citation key is a hard failure.
+reference-section-title: References
 fail_on_missing: true
-
-# Ordered manuscript chapters fed to Pandoc.
 chapters:
-  - 00_abstract.md
-  - 01_introduction.md
-  - 02_architecture.md
-  - 03_synchronization.md
-  - 04_implementation.md
-  - 05_composition_and_configurability.md
-  - 06_research_paper_demos.md
-  - 07_evaluation.md
-  - 08_reproducibility.md
-  - 09_scope_and_related_work.md
-  - 10_provenance_and_distribution.md
-  - 99_references.md
-
+- 00_abstract.md
+- 01_introduction.md
+- 02_architecture.md
+- 03_synchronization.md
+- 04_implementation.md
+- 05_composition_and_configurability.md
+- 06_research_paper_demos.md
+- 07_evaluation.md
+- 08_reproducibility.md
+- 09_scope_and_related_work.md
+- 10_provenance_and_distribution.md
+- 99_references.md
 preamble: preamble.md
-
 llm:
   reviews:
     enabled: false
   translations:
     enabled: false
-
 render:
   formats:
     pdf: true
@@ -77,3 +61,21 @@ render:
     slides: false
     docx: false
     epub: false
+files:
+- 00_abstract.md
+- 01_introduction.md
+- 02_architecture.md
+- 03_synchronization.md
+- 04_implementation.md
+- 05_composition_and_configurability.md
+- 06_research_paper_demos.md
+- 07_evaluation.md
+- 08_reproducibility.md
+- 09_scope_and_related_work.md
+- 10_provenance_and_distribution.md
+- 99_references.md
+- SYNTAX.md
+- preamble.md
+publication:
+  github_repository: docxology/democreate
+  repository_url: https://github.com/docxology/democreate

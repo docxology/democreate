@@ -8,6 +8,10 @@ resolves to the latest archived release.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+- Align repository metadata and docs with the docxology public-repository standard.
+
 Candidate **0.8.0** — pending publication.
 
 The pre-existing blocking ≤120 ms acoustic-sync criterion remains pending/unmet;
