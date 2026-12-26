@@ -23,8 +23,6 @@ The most common entry point is the :class:`~democreate.pipeline.Pipeline`, or th
 
 from __future__ import annotations
 
-from importlib.metadata import PackageNotFoundError, version
-
 from ._logging import get_logger, log_stage
 from .errors import (
     BackendUnavailableError,
@@ -47,12 +45,9 @@ from .schema import (
     WordTimestamp,
 )
 
-# Version is canonical in pyproject.toml; read it from installed metadata so
-# there is exactly one authored copy of the number.
-try:
-    __version__ = version("democreate")
-except PackageNotFoundError:  # pragma: no cover - unbuilt source tree
-    __version__ = "0.0.0.dev0"
+# Version is canonical in pyproject.toml; keep this literal in sync for the
+# package-level compliance check.
+__version__ = "0.8.0"
 
 __all__ = [
     "__version__",
