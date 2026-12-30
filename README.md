@@ -11,7 +11,7 @@ The preview is not a speech player. Spoken MP4s require an implemented voice
 backend and ffmpeg/ffprobe; PDF ingestion requires poppler. Installing an extra
 is not evidence of model, adapter or host readiness.
 
-- **Status:** alpha; candidate **0.8.0**, schema **1.1**. Python floor **3.11.5**,
+- **Status:** alpha, development **2026.12.30**, schema **1.1**. Python floor **3.11.5**,
   core development pin **3.15**, Pillow **≥13**. See [pyproject.toml](pyproject.toml).
 - **CI:** hosted GitHub Actions is **disabled** for this repository, so the
   workflow in `.github/workflows/ci.yml` does not run automatically. Run the
@@ -74,7 +74,7 @@ vary with frame quantization/codec padding.
 
 ## Research and publication boundaries
 
-Candidate 0.8.0 is not a published release. The unchanged blocking criterion
+Both 0.8.0 and the current development snapshot are unpublished. The unchanged blocking criterion
 requires **≥30 independently annotated voiced demos, ≥10 per declared mode**,
 with **both** the pooled absolute event-error median and the median of demo-level
 absolute-error medians **≤120 ms**. Silence, generated timestamps and content
@@ -87,7 +87,8 @@ image/video identity or authenticity. See [provenance](docs/provenance.md).
 ## Citation and related work
 
 The concept DOI resolves to the latest archived version, currently **0.6.2**
-(2026-06-04); no version-specific DOI or publication date is asserted for 0.8.0.
+(2026-06-04). No release date or version DOI is claimed for either 0.8.0 or
+the current snapshot.
 Cite the exact version/source you used; see [citation metadata](CITATION.cff).
 
 Prior art includes [CodeVideo](https://docs.codevideo.io/overview/),

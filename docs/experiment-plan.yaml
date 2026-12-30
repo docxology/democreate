@@ -1,6 +1,6 @@
 # Prospective protocol, not an executed experiment or release receipt.
 title: "DemoCreate: Declarative Audio-Visual Demo Generation for Software"
-version: "0.8.0"
+version: "2026.12.30"
 domain: software_tooling
 status: planned
 schema_version: "1.1"

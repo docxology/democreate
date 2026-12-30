@@ -1,12 +1,22 @@
 # Changelog
 
 All notable changes to DemoCreate are documented here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/), and the project adheres to
-[Semantic Versioning](https://semver.org/). The **concept DOI**
+[Keep a Changelog](https://keepachangelog.com/), and development snapshots use
+[Calendar Versioning](https://calver.org/). The **concept DOI**
 [`10.5281/zenodo.20693216`](https://doi.org/10.5281/zenodo.20693216) always
 resolves to the latest archived release.
 
 ## [Unreleased]
+
+## [2026.12.30] (planned)
+
+### Changed
+
+- Use calendar versions for development. The package, manuscript and
+  prospective evaluation plan share the same version.
+- Keep the 0.8.0 engineering receipts and unpublished candidate history intact.
+  The date on the 0.8.0 entry records the repository standards update.
+  The latest archive remains 0.6.2. The acoustic study is still pending.
 
 ## [0.8.0] - 2026-12-26
 
@@ -110,8 +120,8 @@ resolves to archived 0.6.2, not this candidate.
   partial benchmark report instead of discarding completed observations.
 - Docs drift: the README subsystem table no longer claims a `pdf` extra for
   `paper/` (poppler on `PATH`, no pip extra — as `docs/backends.md` already
-  said), the localized showcase cuts are described as rendered-on-demand rather
-  than committed (`output/` is gitignored), `docs/translation.md` is linked from
+  said), localized showcase cuts are rendered on demand in a Git-ignored
+  workspace, `docs/translation.md` is linked from
   the docs hub again, and `docs/README.md` carries the re-verified collected-test
   gate description rather than a current collection count.
 

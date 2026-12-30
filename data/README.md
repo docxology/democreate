@@ -1,4 +1,4 @@
-# Data and claim evidence — candidate 0.8.0
+# Data and claim evidence
 
 `claim_ledger.yaml` registers structured claims, values and evidence references.
 Statuses distinguish assertions, estimates, planned studies and historical
@@ -11,7 +11,7 @@ runtime, tool identity and raw samples are absent; it is not current performance
 evidence. Preserve it; the integration owner records fresh measurements separately:
 
 ```bash
-.venv/bin/python scripts/benchmark.py --output output/wfz/benchmarks-0.8.0.json
+.venv/bin/python scripts/benchmark.py --output output/wfz/benchmarks-2026.12.30.json
 ```
 
 The observed 2026-11-08 run is integrated as `benchmarks-0.8.0.json`, distinct

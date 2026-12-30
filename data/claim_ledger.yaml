@@ -7,7 +7,7 @@
 # they do not execute every claimed experiment or authenticate artifacts.
 
 title: "DemoCreate: Declarative Audio-Visual Demo Generation for Software"
-version: "0.8.0"
+version: "2026.12.30"
 
 claims:
   - id: C0
@@ -452,3 +452,46 @@ claims:
     backed_by: "src/democreate/assembly/animator.py#render_animation_frames"
     source: "The frame loop bounds elapsed time and reduces the ring parameter. The radius computed in _draw_cursor shrinks while its accent color stays fixed."
     status: asserted
+  - id: C46
+    claim: "The synthetic waveform illustration shows playback progress at this percentage."
+    kind: number
+    value: "55%"
+    unit: percent
+    direction: "=="
+    backed_by: "docs/manuscript/figures/make_figures.py#make_waveform"
+    source_path: docs/manuscript/figures/make_figures.py
+    source: "The illustration passes progress=0.55 to the waveform renderer."
+    status: asserted
+    manuscript_occurrences:
+      - path: docs/manuscript/04_implementation.md
+        line_sha256: 7fef42e7647f3c81fff1a680148f36aba556e2a31656f3c9d820bec59bf3de4a
+      - path: docs/manuscript/04_implementation.md
+        line_sha256: 2b20fc7f2b90169bd712b8e6675059d6f7322fc1bf0ec2c22fd86e781f8424f9
+  - id: C47
+    claim: "The middle typing illustration shows this percentage of the source text."
+    kind: number
+    value: "55%"
+    unit: percent
+    direction: "=="
+    backed_by: "docs/manuscript/figures/make_figures.py#make_typing_filmstrip"
+    source_path: docs/manuscript/figures/make_figures.py
+    source: "The second progress fraction is 0.55. The label displays the percentage before rounding the character count down."
+    status: asserted
+    manuscript_occurrences:
+      - path: docs/manuscript/05_composition_and_configurability.md
+        line_sha256: 8c42e843d761dcb2b204dff609a9935d05722d2ac067c44047025a5fa305040b
+      - path: docs/manuscript/figures/README.md
+        line_sha256: 1e635d22af132bcf16cf35627ef246208b6207916abd058c6af9ed40091629b5
+  - id: C48
+    claim: "The default loudness filter sets this true peak target."
+    kind: number
+    value: -1.5
+    unit: dBTP
+    direction: "=="
+    backed_by: "src/democreate/assembly/audio.py#normalize_audio"
+    source_path: src/democreate/assembly/audio.py
+    source: "The default tp keyword supplies the TP setting for loudnorm. This is a configuration value."
+    status: asserted
+    manuscript_occurrences:
+      - path: docs/manuscript/05_composition_and_configurability.md
+        line_sha256: 71b233bd0bada05fa2b47d0dd00cc834fd1919d5cde788aad247bee8f05ef0d4

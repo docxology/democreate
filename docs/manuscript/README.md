@@ -1,9 +1,10 @@
-# DemoCreate manuscript — candidate 0.8.0
+# DemoCreate manuscript — development 2026.12.30
 
 Chapters describe a declarative Demo pipeline for software and research-paper
 presentations. `config.yaml` is the chapter/build manifest; `SYNTAX.md` describes
 Pandoc conventions. Publication is pending. The existing concept DOI currently
-resolves to archived **0.6.2**, not a new 0.8.0 archive.
+resolves to archived **0.6.2**. The 0.8.0 candidate and the current development
+snapshot remain unpublished.
 
 ## Chapter responsibilities and authoritative detail
 
