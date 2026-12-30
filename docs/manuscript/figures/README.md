@@ -23,7 +23,7 @@ Code illustrations retrieve source with `inspect.getsource`: the editor uses
 `democreate.schema.Action.to_dict`; the typing reading panel uses
 `democreate.assembly.compositor.Timeline.entry_at_ms`. The latter accompanies three
 contain-fit synthetic `cursor_typed` previews and character-count bars at
-25/55/100%, not captured animation or measured speech alignment. The five-theme
+25%, 55% and 100%. These illustrative steps measure neither animation nor speech alignment. The five-theme
 grid has a sixth comparison-key tile; its compact code is schematic.
 
 ## Source-bound observations, not measurements of later edits

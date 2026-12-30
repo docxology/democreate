@@ -32,6 +32,9 @@ input, assets, config and runtime. See [README](README.md) and
 
 ## The non-negotiables
 
+Keep secrets out of tracked files. Never force-push, move tags, bypass
+failing gates, or hand-edit generated artifacts.
+
 1. **Thin orchestrators.** `cli.py` and `pipeline.py` carry no business logic —
    each command and pipeline stage is a few calls into the subsystems and the
    spine. Domain logic belongs in a subsystem module.

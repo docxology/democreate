@@ -1,4 +1,4 @@
-# Manuscript — DemoCreate candidate 0.8.0
+# Manuscript — DemoCreate development manuscript
 
 ## Manuscript sources and authoring entrypoints
 
@@ -75,7 +75,7 @@ From the repository root:
   hard-coded numbers. Insert figures as
   `![Caption.](figures/architecture.png){#fig:architecture}` and reference
   that figure as `[@fig:architecture]`.
-- **Ground claims in source and dated receipts.** Candidate 0.8.0 requires
+- **Ground claims in source and dated receipts.** The current package requires
   Python ≥3.11.5, Pillow ≥13 and schema 1.1. Keep suite counts out of prose/pixels;
   the ≥90% core coverage threshold is a gate, not a current result. Distinguish
   newly generated conceptual/synthetic illustrations from retained raw inputs

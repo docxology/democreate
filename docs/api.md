@@ -1,6 +1,6 @@
 # API reference
 
-> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `0.8.0`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
+> **Generated** by `scripts/generate_api_docs.py` from the live `democreate` package (version `2026.12.30`). Do not edit by hand — regenerate with `.venv/bin/python scripts/generate_api_docs.py`.
 
 This reference lists the public classes and functions of each documented module with the one-line summary of their docstring. For prose and examples, see the topic docs linked from [README.md](README.md); for the full contracts, read the source and its tests.
 

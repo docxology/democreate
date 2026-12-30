@@ -756,7 +756,7 @@ wheels = [
 
 [[package]]
 name = "democreate"
-version = "0.8.0"
+version = "2026.12.30"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },

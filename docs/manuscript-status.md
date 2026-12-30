@@ -1,6 +1,6 @@
 # Candidate Evidence, Publication Status, and Blocking Study
 
-- **Candidate:** 0.8.0; publication and final archive metadata pending.
+- **Development version** 2026.12.30. The 0.8.0 candidate remains unpublished.
 - **Location:** `docs/manuscript/`; no sibling-template or top-level fallback.
 - **Native full-suite epoch:** 2026-11-09, before the final precision refutation:
   1,084 passed, 12 skipped, combined coverage 92.37%. Original production hashes,

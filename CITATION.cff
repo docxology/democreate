@@ -1,5 +1,6 @@
 cff-version: 1.2.0
-message: If you use this software, please cite it using these metadata.
+message: Cite this unpublished development snapshot by repository and commit.
+  Use the archived reference below when citing the 0.6.2 release.
 title: 'DemoCreate: Declarative Audio-Visual Demo Generation for Software'
 abstract: DemoCreate generates audio-visual demos of software — codebase tours, website
   walkthroughs, and terminal/CLI demos — from a single declarative, deterministic
@@ -13,15 +14,13 @@ abstract: DemoCreate generates audio-visual demos of software — codebase tours
   are not acoustic word onsets. Kokoro is implemented; Whisper, Chatterbox and Manim
   remain unwired slots. Supplied onset annotations can be scored with explicit missing-data
   accounting; arithmetic does not verify independence or establish the absent acoustic
-  study. Version 0.8.0 is a release candidate, not a published archive.
+  study. This development snapshot is unpublished.
 type: software
-version: 0.8.0
-doi: 10.5281/zenodo.20693216
-identifiers:
-- type: doi
-  value: 10.5281/zenodo.20693216
-  description: Concept DOI (all versions)
+version: "2026.12.30"
 license: MIT
+identifiers:
+- type: url
+  value: https://github.com/docxology/democreate
 repository-code: https://github.com/docxology/democreate
 url: https://github.com/docxology/democreate
 authors:
@@ -46,9 +45,9 @@ keywords:
 preferred-citation:
   type: software
   title: 'DemoCreate: Declarative Audio-Visual Demo Generation for Software'
-  version: 0.8.0
-  doi: 10.5281/zenodo.20693216
+  version: "2026.12.30"
   license: MIT
+  repository-code: https://github.com/docxology/democreate
   url: https://github.com/docxology/democreate
   authors:
   - family-names: Friedman
@@ -57,6 +56,20 @@ preferred-citation:
     affiliation: Active Inference Institute
   year: 2026
 references:
+- type: software
+  title: 'DemoCreate: Declarative Audio-Visual Demo Generation for Software'
+  version: "0.6.2"
+  date-released: "2026-06-04"
+  authors:
+  - family-names: Friedman
+    given-names: Daniel Ari
+    orcid: https://orcid.org/0000-0001-6232-9096
+    affiliation: Active Inference Institute
+  doi: 10.5281/zenodo.20693217
+  identifiers:
+  - type: doi
+    value: 10.5281/zenodo.20693216
+    description: Concept DOI (all versions)
 - type: software
   title: CodeVideo
   authors:
@@ -115,4 +128,3 @@ references:
   doi: 10.48550/arXiv.2510.05096
   year: 2025
   notes: Prior art — document-to-video generation.
-date-released: '2026-12-26'

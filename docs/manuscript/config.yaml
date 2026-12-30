@@ -1,7 +1,8 @@
+manuscript_dir: docs/manuscript
 paper:
   title: 'DemoCreate: Declarative, Deterministic Generation of Narrated Demos of Software
     and Research Papers'
-  version: 0.8.0
+  version: "2026.12.30"
   subtitle: A Virtual-Environment Action Stream with Duration-Based Timing, Configurable
     Composition, Pluggable Backends, and Unsigned Content Associations
   date: Draft — publication pending
@@ -77,5 +78,6 @@ files:
 - SYNTAX.md
 - preamble.md
 publication:
+  release_status: unreleased
   github_repository: docxology/democreate
   repository_url: https://github.com/docxology/democreate

@@ -47,7 +47,7 @@ from .schema import (
 
 # Version is canonical in pyproject.toml; keep this literal in sync for the
 # package-level compliance check.
-__version__ = "0.8.0"
+__version__ = "2026.12.30"
 
 __all__ = [
     "__version__",

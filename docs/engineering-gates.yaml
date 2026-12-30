@@ -1,6 +1,6 @@
 # Engineering acceptance declarations; a command is not a passing receipt.
 domain: software_tooling
-version: "0.8.0"
+version: "2026.12.30"
 schema_version: "1.1"
 summary: >-
   Declarative demo generation with measured clip durations and heuristic word
@@ -61,7 +61,7 @@ validation_gates:
     blocking: true
   - id: source_bound_starter_benchmark
     description: "Observe one synthetic silent starter with raw samples and source/input/runtime bindings."
-    check: ".venv/bin/python scripts/benchmark.py --output output/gates/benchmarks-0.8.0.json"
+    check: ".venv/bin/python scripts/benchmark.py --output output/gates/benchmarks-2026.12.30.json"
     threshold: "successful observed run with raw samples, explicit timing boundaries and probed encoded duration; no corpus or improvement claim"
     blocking: false
 empirical_study:

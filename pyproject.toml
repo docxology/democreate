@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "democreate"
-version = "0.8.0"
+version = "2026.12.30"
 description = "Declarative audio-visual demo generation for codebases, websites, and terminals — a virtual-IDE action stream with measured-duration timing and pluggable capture/render backends."
 readme = "README.md"
 requires-python = ">=3.11.5"

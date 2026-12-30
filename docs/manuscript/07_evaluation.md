@@ -2,7 +2,7 @@
 
 ## Unbound Historical Timing and Its Measurement Boundaries
 
-`data/benchmarks.json` retains a historical aggregate record reviewed on 2026-11-07. Its original measurement date, source revision, host, tool versions and raw samples were not recorded; it is not evidence of current 0.8.0 performance. The distinct source-bound engineering observation is retained in `data/benchmarks-0.8.0.json`; neither record is evidence for later source edits, and the old record is not overwritten.
+`data/benchmarks.json` retains a historical aggregate record reviewed on 2026-11-07. Its original measurement date, source revision, host, tool versions and raw samples were not recorded; it is not evidence of current performance. The distinct source-bound engineering observation is retained in `data/benchmarks-0.8.0.json`; neither record is evidence for later source edits, and the old record is not overwritten.
 
 | Historical metric | Recorded value | Actual timing boundary |
 |---|---|---|
