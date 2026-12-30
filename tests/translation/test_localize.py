@@ -2,12 +2,28 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import wave
 from pathlib import Path
 
 import pytest
+
+
+@pytest.mark.parametrize("vtt", ["demo.vtt", None])
+def test_localized_result_serializes_webvtt_path(vtt: str | None) -> None:
+    """Keep the WebVTT path or an explicit null alongside the SRT path."""
+    from democreate.translation import LanguageConfig, LocalizedResult
+
+    result = LocalizedResult(
+        languages=LanguageConfig(),
+        subtitle_srt=Path("demo.srt"),
+        subtitle_vtt=Path(vtt) if vtt is not None else None,
+    )
+    record = json.loads(json.dumps(result.to_dict()))
+    assert record["subtitle_srt"] == "demo.srt"
+    assert record["subtitle_vtt"] == vtt
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is unavailable")

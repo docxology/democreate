@@ -77,6 +77,7 @@ class LocalizedResult:
             "subtitle": self.languages.subtitle,
             "video_path": str(self.video_path) if self.video_path else None,
             "subtitle_srt": str(self.subtitle_srt) if self.subtitle_srt else None,
+            "subtitle_vtt": str(self.subtitle_vtt) if self.subtitle_vtt else None,
             "duration_s": round(self.duration_s, 2),
             "ok": self.ok,
             "error": self.error,

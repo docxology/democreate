@@ -45,6 +45,8 @@ filename encodes both, e.g. `demo-audio_en-subs_ru.mp4`.
 
 ### `localize.py`
 - `localize_render(demo, workspace, *, languages, translator, …) -> LocalizedResult`.
+  `LocalizedResult.to_dict()` includes both `subtitle_srt` and `subtitle_vtt`.
+  Each value is a path string or `None` (JSON `null`) if that path is absent.
 - `localize_batch(demo, workspace, *, pairs=[(audio, subtitle), …], …) -> list[LocalizedResult]`
   — one video per pair; a failing pair is isolated, not fatal.
   Language-specific default voice ids apply only to Kokoro. A blank system voice
