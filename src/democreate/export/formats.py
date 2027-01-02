@@ -106,10 +106,9 @@ def _first_clause(text: str, *, limit: int = 80) -> str:
     clean = " ".join(text.split())
     if not clean:
         return "(no narration)"
-    for stop in (". ", "! ", "? "):
-        idx = clean.find(stop)
-        if 0 < idx < limit:
-            return clean[: idx + 1].strip()
+    for index in range(1, min(limit, len(clean) - 1)):
+        if clean[index] in ".!?" and clean[index + 1] == " ":
+            return clean[: index + 1]
     return (clean[:limit].rstrip() + "…") if len(clean) > limit else clean
 
 
