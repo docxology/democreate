@@ -118,6 +118,24 @@ def test_to_markdown_outline_format(sample_demo: Demo) -> None:
     assert "(" in md  # kind annotation
 
 
+@pytest.mark.parametrize(
+    ("narration", "first"),
+    [
+        ("Ready? Open the file. Continue.", "Ready?"),
+        ("Start! Finish the edit. Continue.", "Start!"),
+        ("Open the file. Ready? Continue.", "Open the file."),
+    ],
+)
+def test_to_markdown_outline_stops_at_first_sentence(narration: str, first: str) -> None:
+    from democreate.schema import Chunk
+
+    demo = Demo(
+        title="Example",
+        scenes=[Scene(id="scene", chunks=[Chunk(id="chunk", text=narration)])],
+    )
+    assert to_markdown(demo, format="outline").splitlines()[-1] == f"  - {first}"
+
+
 def test_to_markdown_compact_empty_demo() -> None:
     md = to_markdown(Demo(title="Empty"), format="compact")
     assert md == "# Empty\n"
